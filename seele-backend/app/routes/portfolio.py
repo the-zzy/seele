@@ -598,7 +598,7 @@ def create_day_trade(
     obj_in: schemas.PortfolioDayTradeCreate,
     db: Session = Depends(get_db),
 ):
-    """录入做T交易：同一天同股票同股数的一买一卖，fee=0"""
+    """录入做T交易：同一天同股票同股数的一买一卖"""
     if obj_in.buy_price <= 0 or obj_in.sell_price <= 0:
         return {'code': 400, 'message': '买入价和卖出价必须大于0'}
     if obj_in.quantity <= 0 or obj_in.quantity % 100 != 0:
@@ -618,6 +618,13 @@ def create_day_trade(
     sell_amount = round(obj_in.sell_price * quantity, 4)
     remark = '[做T]'
 
+    config = _get_config(db)
+    commission_rate = float(config.commission_rate)
+    stamp_tax_rate = float(config.stamp_tax_rate)
+    transfer_rate = float(config.transfer_rate)
+    buy_fees = _calc_trade_fees('BUY', buy_amount, commission_rate, stamp_tax_rate, transfer_rate)
+    sell_fees = _calc_trade_fees('SELL', sell_amount, commission_rate, stamp_tax_rate, transfer_rate)
+
     buy_trade = models.PortfolioTrade(
         symbol=obj_in.symbol,
         name=obj_in.name,
@@ -626,9 +633,9 @@ def create_day_trade(
         price=obj_in.buy_price,
         quantity=quantity,
         amount=buy_amount,
-        stamp_tax=0,
-        transfer_fee=0,
-        commission=0,
+        stamp_tax=buy_fees['stamp_tax'],
+        transfer_fee=buy_fees['transfer_fee'],
+        commission=buy_fees['commission'],
         dividend=0,
         remark=remark,
     )
@@ -640,9 +647,9 @@ def create_day_trade(
         price=obj_in.sell_price,
         quantity=quantity,
         amount=sell_amount,
-        stamp_tax=0,
-        transfer_fee=0,
-        commission=0,
+        stamp_tax=sell_fees['stamp_tax'],
+        transfer_fee=sell_fees['transfer_fee'],
+        commission=sell_fees['commission'],
         dividend=0,
         remark=remark,
     )

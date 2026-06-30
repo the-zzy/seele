@@ -14,7 +14,7 @@ SET @commission_rate := COALESCE((SELECT commission_rate FROM portfolio_config O
 SET @stamp_tax_rate := COALESCE((SELECT stamp_tax_rate FROM portfolio_config ORDER BY id LIMIT 1), 0.0005);
 SET @transfer_rate := COALESCE((SELECT transfer_rate FROM portfolio_config ORDER BY id LIMIT 1), 0.00001);
 
--- 对非做 T 交易按金额和交易类型重算三费
+-- 对 BUY/SELL 交易按金额和交易类型重算三费
 UPDATE portfolio_trade
 SET
     commission = ROUND(GREATEST(amount * @commission_rate, 5), 2),
@@ -23,4 +23,4 @@ SET
         ELSE 0
     END,
     transfer_fee = ROUND(amount * @transfer_rate, 2)
-WHERE remark IS NULL OR remark NOT LIKE '[做T]%';
+WHERE trade_type IN ('BUY', 'SELL');
