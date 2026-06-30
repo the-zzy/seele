@@ -1,0 +1,9 @@
+{
+  "version": "3.0.0",
+  "baseline": "2.4.0",
+  "description": "Seele v3.0 数据库迁移：stock_basic 行业细分、做T交易费用回填",
+  "scripts": [
+    "2026-06-30-add-stock-basic-industry-detail.sql",
+    "2026-06-30-backfill-portfolio-trade-fees.sql"
+  ]
+}
