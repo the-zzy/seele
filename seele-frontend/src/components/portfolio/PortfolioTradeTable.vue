@@ -116,6 +116,10 @@ function typeClass (item) {
               <span class="field-value">{{ fmt(item.amount) }}</span>
             </div>
             <div class="card-field">
+              <span class="field-label">手续费</span>
+              <span class="field-value">{{ fmt(item.commission) }}</span>
+            </div>
+            <div class="card-field">
               <span class="field-label">印花税</span>
               <span class="field-value">{{ fmt(item.stamp_tax) }}</span>
             </div>
@@ -146,6 +150,7 @@ function typeClass (item) {
             <th class="sortable num" @click="onSort('price')"><span class="th-label">价格</span><span class="sort-icon">{{ getSortIcon('price') }}</span></th>
             <th class="sortable num" @click="onSort('quantity')"><span class="th-label">股数</span><span class="sort-icon">{{ getSortIcon('quantity') }}</span></th>
             <th class="sortable num" @click="onSort('amount')"><span class="th-label">金额</span><span class="sort-icon">{{ getSortIcon('amount') }}</span></th>
+            <th class="sortable num" @click="onSort('commission')"><span class="th-label">手续费</span><span class="sort-icon">{{ getSortIcon('commission') }}</span></th>
             <th class="sortable num" @click="onSort('stamp_tax')"><span class="th-label">印花税</span><span class="sort-icon">{{ getSortIcon('stamp_tax') }}</span></th>
             <th class="sortable num" @click="onSort('transfer_fee')"><span class="th-label">过户费</span><span class="sort-icon">{{ getSortIcon('transfer_fee') }}</span></th>
             <th class="sortable num" @click="onSort('total_fee')"><span class="th-label">合计费用</span><span class="sort-icon">{{ getSortIcon('total_fee') }}</span></th>
@@ -174,6 +179,7 @@ function typeClass (item) {
               <td class="num">{{ fmt(item.price) }}</td>
               <td class="num">{{ item.quantity != null ? item.quantity.toLocaleString() : '-' }}</td>
               <td class="num">{{ fmt(item.amount) }}</td>
+              <td class="num">{{ fmt(item.commission) }}</td>
               <td class="num">{{ fmt(item.stamp_tax) }}</td>
               <td class="num">{{ fmt(item.transfer_fee) }}</td>
               <td class="num">{{ fmt(item.total_fee) }}</td>
@@ -183,7 +189,7 @@ function typeClass (item) {
               </td>
             </template>
             <template v-else>
-              <td v-for="col in ['date','type','symbol','name','price','quantity','amount','stamp_tax','transfer_fee','total_fee','act']" :key="col">&nbsp;</td>
+              <td v-for="col in ['date','type','symbol','name','price','quantity','amount','commission','stamp_tax','transfer_fee','total_fee','act']" :key="col">&nbsp;</td>
             </template>
           </tr>
         </tbody>
@@ -198,7 +204,7 @@ function typeClass (item) {
 }
 
 .stock-table {
-  min-width: 980px;
+  min-width: 1080px;
 
   th.sortable {
     cursor: pointer;

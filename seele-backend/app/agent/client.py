@@ -12,7 +12,7 @@ class LlmClient:
 
     def __init__(self, model: str | None = None, timeout: float = 60.0, max_retries: int = 0):
         settings = get_settings()
-        self.model = model or settings.moonshot_model
+        self.model = model or settings.llm_model
 
         if self.model.startswith(('kimi-', 'moonshot-')):
             api_key = settings.moonshot_api_key

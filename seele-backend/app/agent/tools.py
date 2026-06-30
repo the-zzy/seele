@@ -674,7 +674,7 @@ async def query_market_sentiment(db: Session, start_date: Optional[str] = None, 
     category='write',
 )
 async def create_trade(db: Session, symbol: str, name: str, trade_type: str, trade_date: str, price: float, quantity: int, amount: Optional[float] = None, commission: Optional[float] = None, remark: Optional[str] = None):
-    from app.routes.portfolio import _sync_position_snapshot, _calc_closed_for_symbol, _rebuild_daily_data
+    from app.routes.portfolio import _sync_position_snapshot, _calc_closed_for_symbol, _rebuild_daily_data, _apply_trade_fees
 
     if trade_type not in ('BUY', 'SELL'):
         return {'error': 'trade_type 必须为 BUY 或 SELL'}
@@ -687,9 +687,11 @@ async def create_trade(db: Session, symbol: str, name: str, trade_type: str, tra
         'price': price,
         'quantity': quantity,
         'amount': amount if amount is not None else round(price * quantity, 4),
-        'commission': commission if commission is not None else 0,
+        'commission': commission,
         'remark': remark,
     }
+    config = portfolio_config_crud.get_or_create(db)
+    data = _apply_trade_fees(data, trade_type, config)
     db_obj = models.PortfolioTrade(**data)
     db.add(db_obj)
     db.commit()

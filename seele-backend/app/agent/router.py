@@ -65,7 +65,7 @@ def _build_assistant_message(assistant_msg):
 async def chat(req: ChatRequest, db: Session = Depends(get_db)):
     """Agent 对话接口"""
     if not client.api_key or client.api_key.strip() == '' or client.api_key == 'dummy':
-        raise HTTPException(status_code=503, detail='Moonshot API Key 未配置，请在 .env 中设置 MOONSHOT_API_KEY')
+        raise HTTPException(status_code=503, detail='LLM API Key 未配置，请在 .env 中设置 DEEPSEEK_API_KEY 或 MOONSHOT_API_KEY')
 
     session_id = req.session_id or str(uuid.uuid4())
     history = session_manager.get(session_id)
@@ -140,7 +140,7 @@ async def chat_stream(req: ChatRequest):
     工具执行时在 event_generator 内部独立创建并立即关闭会话。
     """
     if not client.api_key or client.api_key.strip() == '' or client.api_key == 'dummy':
-        raise HTTPException(status_code=503, detail='Moonshot API Key 未配置，请在 .env 中设置 MOONSHOT_API_KEY')
+        raise HTTPException(status_code=503, detail='LLM API Key 未配置，请在 .env 中设置 DEEPSEEK_API_KEY 或 MOONSHOT_API_KEY')
 
     session_id = req.session_id or str(uuid.uuid4())
     history = session_manager.get(session_id)
