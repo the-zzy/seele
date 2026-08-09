@@ -2,6 +2,20 @@ import request, { baseURL } from '@/utils/request'
 import { getToken } from '@/utils/auth'
 
 export const agentApi = {
+  getModels () {
+    return request({
+      url: '/agent/models',
+      method: 'get'
+    })
+  },
+
+  getSessionMessages (sessionId) {
+    return request({
+      url: `/agent/session/${sessionId}/messages`,
+      method: 'get'
+    })
+  },
+
   chatStream (data, onEvent) {
     const headers = { 'Content-Type': 'application/json' }
     const token = getToken()

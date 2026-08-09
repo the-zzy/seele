@@ -6,11 +6,23 @@
         <span>Seele AI Agent</span>
       </div>
       <div class="chat-actions">
+        <select
+          v-if="models.length"
+          v-model="model"
+          class="model-select"
+          title="切换模型"
+          @change="onModelChange"
+        >
+          <option v-for="m in models" :key="m.id" :value="m.id">
+            {{ m.name }}
+          </option>
+        </select>
         <label v-if="mode === 'page'" class="write-toggle" title="开启后 Agent 可执行写入操作">
           <input v-model="allowWrite" type="checkbox">
           <span>允许写入</span>
         </label>
-        <button class="action-btn" title="清空会话" @click="onClear">清空</button>
+        <button class="action-btn" title="开启全新对话（旧会话保留在数据库）" @click="onNew">新对话</button>
+        <button class="action-btn" title="清空并删除当前会话" @click="onClear">清空</button>
         <slot name="extra-actions" />
       </div>
     </div>
@@ -57,7 +69,7 @@
 </template>
 
 <script setup>
-import { ref, watch, nextTick, computed } from 'vue'
+import { ref, watch, nextTick, computed, onMounted } from 'vue'
 import { useAgent } from '@/composables/useAgent'
 import AgentMessage from './AgentMessage.vue'
 import AgentInput from './AgentInput.vue'
@@ -66,7 +78,7 @@ const props = defineProps({
   mode: { type: String, default: 'widget' }
 })
 
-const { messages, loading, sendMessage, clearSession } = useAgent()
+const { messages, loading, sendMessage, clearSession, newSession, model, models, loadModels, setModel, restoreSession } = useAgent()
 const messagesRef = ref(null)
 const allowWrite = ref(false)
 
@@ -96,6 +108,19 @@ function sendHint (text) {
 function onClear () {
   clearSession()
 }
+
+function onNew () {
+  newSession()
+}
+
+function onModelChange () {
+  setModel(model.value)
+}
+
+onMounted(() => {
+  loadModels()
+  restoreSession()
+})
 
 function scrollToBottom () {
   const el = messagesRef.value
@@ -178,6 +203,22 @@ watch(loading, () => {
     &:hover {
       border-color: var(--text-faint);
       color: var(--text-primary);
+    }
+  }
+
+  .model-select {
+    max-width: 220px;
+    padding: 4px 8px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 12px;
+    cursor: pointer;
+    outline: none;
+
+    &:focus {
+      border-color: var(--accent);
     }
   }
 }

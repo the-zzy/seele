@@ -11,6 +11,8 @@ class ChatRequest(BaseModel):
     message: str = Field(..., description='用户消息')
     session_id: Optional[str] = Field(None, description='已有会话 ID')
     allow_write: bool = Field(False, description='是否允许写操作')
+    model: Optional[str] = Field(None, description='模型 ID，留空使用服务端默认模型')
+    temperature: Optional[float] = Field(None, description='采样温度，留空使用模型默认值')
 
 
 class ChatEvent(BaseModel):

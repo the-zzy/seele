@@ -3,6 +3,7 @@ import { getItem, removeItem, setItem } from '@/utils/storage'
 import { agentApi } from '@/api/agent'
 
 const SESSION_KEY = 'agent-session-id'
+const MODEL_KEY = 'agent-model'
 
 function clone (val) {
   if (val === null || val === undefined) return val
@@ -18,8 +19,43 @@ export function useAgent () {
   const sessionId = ref(getItem(SESSION_KEY) || '')
   const messages = ref([])
   const loading = ref(false)
+  const model = ref(getItem(MODEL_KEY) || '')
+  const models = ref([])
 
   const hasSession = () => !!sessionId.value
+
+  async function loadModels () {
+    try {
+      const data = await agentApi.getModels()
+      models.value = data.models || []
+      if (!model.value && data.default) {
+        model.value = data.default
+        setItem(MODEL_KEY, data.default)
+      }
+    } catch (e) {
+      // 模型列表加载失败不阻塞对话，服务端会回退到默认模型
+    }
+  }
+
+  function setModel (m) {
+    model.value = m
+    setItem(MODEL_KEY, m)
+  }
+
+  async function restoreSession () {
+    if (!sessionId.value) return
+    try {
+      const history = await agentApi.getSessionMessages(sessionId.value)
+      messages.value = (history || []).map(m => ({
+        role: m.role,
+        content: m.content || '',
+        toolCalls: m.tool_calls || [],
+        time: m.time ? new Date(m.time).getTime() : Date.now()
+      }))
+    } catch (e) {
+      // 历史恢复失败不阻塞对话，后端仍保留上下文
+    }
+  }
 
   async function sendMessage (text, allowWrite = false) {
     const userMsg = { role: 'user', content: text, time: Date.now() }
@@ -38,7 +74,8 @@ export function useAgent () {
       await agentApi.chatStream({
         message: text,
         session_id: sessionId.value || undefined,
-        allow_write: allowWrite
+        allow_write: allowWrite,
+        model: model.value || undefined
       }, (event, data) => {
         if (event === 'thinking') {
           assistantMsg.content = data.message || '正在分析问题...'
@@ -91,12 +128,25 @@ export function useAgent () {
     removeItem(SESSION_KEY)
   }
 
+  function newSession () {
+    // 开启全新对话：旧会话保留在数据库中（存档），前端切换到一个新会话
+    sessionId.value = ''
+    messages.value = []
+    removeItem(SESSION_KEY)
+  }
+
   return {
     sessionId,
     messages,
     loading,
+    model,
+    models,
     sendMessage,
     clearSession,
-    hasSession
+    newSession,
+    hasSession,
+    loadModels,
+    setModel,
+    restoreSession
   }
 }

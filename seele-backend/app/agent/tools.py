@@ -312,11 +312,16 @@ async def query_portfolio_positions(db: Session, group: Optional[str] = None):
 
     items = []
     for p in positions:
-        latest_price = price_map.get(p.symbol)
+        latest_price = float(price_map[p.symbol]) if price_map.get(p.symbol) is not None else None
         avg_cost = float(p.avg_cost)
-        mv = round(latest_price * int(p.quantity), 4) if latest_price else float(p.market_value or 0)
-        upnl = round(mv - avg_cost * int(p.quantity), 4) if latest_price else float(p.unrealized_pnl or 0)
-        upnl_pct = round(upnl / (avg_cost * int(p.quantity)) * 100, 4) if avg_cost > 0 else None
+        if latest_price is not None:
+            mv = round(latest_price * int(p.quantity), 4)
+            upnl = round(mv - avg_cost * int(p.quantity), 4)
+            upnl_pct = round(upnl / (avg_cost * int(p.quantity)) * 100, 4) if avg_cost > 0 else None
+        else:
+            mv = float(p.market_value or 0)
+            upnl = float(p.unrealized_pnl or 0)
+            upnl_pct = None
         items.append({
             'symbol': p.symbol,
             'name': p.name,
@@ -354,7 +359,37 @@ def _get_latest_close_batch(db: Session, symbols: list[str]) -> dict[str, float]
         )
         .all()
     )
-    return {r.symbol: r.close for r in results}
+    price_map = {r.symbol: r.close for r in results}
+
+    # ETF（board_daily）在 stock_daily 无数据时回退查询
+    missing = [s for s in symbols if s not in price_map]
+    if missing:
+        from app.routes.portfolio import _get_etf_codes
+        etf_missing = [s for s in missing if s in _get_etf_codes(db, missing)]
+        if etf_missing:
+            from sqlalchemy import func
+            board_subq = (
+                db.query(
+                    models.BoardDaily.code,
+                    func.max(models.BoardDaily.trade_date).label('max_date')
+                )
+                .filter(models.BoardDaily.code.in_(etf_missing))
+                .group_by(models.BoardDaily.code)
+                .subquery()
+            )
+            board_results = (
+                db.query(models.BoardDaily.code, models.BoardDaily.close)
+                .join(
+                    board_subq,
+                    models.BoardDaily.code == board_subq.c.code,
+                    models.BoardDaily.trade_date == board_subq.c.max_date,
+                )
+                .all()
+            )
+            for code, close in board_results:
+                price_map[code] = close
+
+    return price_map
 
 
 @registry.register(
@@ -413,7 +448,7 @@ async def query_portfolio_summary(db: Session):
     total_market_value = 0.0
     for p in positions:
         lp = price_map.get(p.symbol)
-        total_market_value += lp * int(p.quantity) if lp else float(p.market_value or 0)
+        total_market_value += float(lp) * int(p.quantity) if lp else float(p.market_value or 0)
     unrealized_pnl = total_market_value - total_invested
     realized_pnl = sum(float(c.realized_pnl) for c in closed_data)
     total_pnl = unrealized_pnl + realized_pnl
