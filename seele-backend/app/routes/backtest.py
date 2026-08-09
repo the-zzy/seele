@@ -13,9 +13,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app import models, schemas
+from app.agent.client import LlmClient
 from app.auth import get_current_user
+from app.config import get_settings
 from app.crud import (
     backtest_decision_log_crud,
+    backtest_prompt_segment_crud,
+    backtest_prompt_version_crud,
     backtest_run_crud,
     backtest_snapshot_crud,
     backtest_trade_crud,
@@ -307,6 +311,249 @@ def list_backtests(
     )
 
 
+def _current_prompt_version(db: Session) -> int:
+    """当前提示词版本号：优先取版本快照表最大值，其次取分段表 version。"""
+    v = backtest_prompt_version_crud.max_version(db)
+    if v > 0:
+        return v
+    seg_v = (
+        db.query(models.BacktestPromptSegment.version)
+        .order_by(models.BacktestPromptSegment.version.desc())
+        .first()
+    )
+    return int(seg_v[0]) if seg_v and seg_v[0] else 1
+
+
+def _prompt_snapshot_dicts(db: Session) -> list:
+    """当前生效分段的快照 dict 列表（含标题/可编辑/排序等完整信息）。"""
+    rows = backtest_prompt_segment_crud.list_active(db)
+    if not rows:
+        return [
+            {
+                'segment_key': seg['segment_key'],
+                'title': seg['title'],
+                'content': seg['content'],
+                'editable': seg['editable'],
+                'sort_order': i + 1,
+                'is_active': True,
+            }
+            for i, seg in enumerate(backtest_engine.DEFAULT_PROMPT_SEGMENTS)
+        ]
+    return [
+        {
+            'segment_key': r.segment_key,
+            'title': r.title,
+            'content': r.content,
+            'editable': bool(r.editable),
+            'sort_order': r.sort_order,
+            'is_active': bool(r.is_active),
+        }
+        for r in rows
+    ]
+
+
+def _create_prompt_version(db: Session, note: Optional[str]) -> int:
+    """把当前生效分段写入一个新版本快照，并更新分段表 version。"""
+    next_version = _current_prompt_version(db) + 1
+    backtest_prompt_version_crud.create(
+        db,
+        next_version,
+        note,
+        json.dumps(_prompt_snapshot_dicts(db), ensure_ascii=False),
+    )
+    db.query(models.BacktestPromptSegment).update(
+        {models.BacktestPromptSegment.version: next_version}
+    )
+    return next_version
+
+
+@router.get('/prompt')
+def get_prompt_segments(db: Session = Depends(get_db)):
+    """获取当前提示词分段列表（含版本号与是否允许修改标识）"""
+    version = _current_prompt_version(db)
+    return success({
+        'version': version,
+        'segments': [
+            schemas.BacktestPromptSegmentResponse.model_validate(r).model_dump()
+            for r in backtest_prompt_segment_crud.list_active(db)
+        ] or [
+            {
+                'segment_key': seg['segment_key'],
+                'title': seg['title'],
+                'content': seg['content'],
+                'editable': seg['editable'],
+                'sort_order': i + 1,
+                'is_active': True,
+                'updated_at': None,
+            }
+            for i, seg in enumerate(backtest_engine.DEFAULT_PROMPT_SEGMENTS)
+        ],
+    })
+
+
+@router.put('/prompt')
+def update_prompt_segments(
+    payload: schemas.BacktestPromptBatchUpdate,
+    db: Session = Depends(get_db),
+):
+    """批量更新提示词分段（受保护分段自动忽略），保存后生成新版本快照"""
+    updated = []
+    for item in payload.segments:
+        seg = backtest_prompt_segment_crud.get_by_key(db, item.segment_key)
+        if not seg or not seg.editable:
+            continue
+        seg.content = item.content
+        db.add(seg)
+        updated.append(item.segment_key)
+    if not updated:
+        return success({'updated': [], 'count': 0, 'version': _current_prompt_version(db)})
+
+    next_version = _create_prompt_version(db, payload.note or '手动保存')
+    db.commit()
+    return success({'updated': updated, 'count': len(updated), 'version': next_version})
+
+
+@router.get('/prompt/versions')
+def list_prompt_versions(db: Session = Depends(get_db)):
+    """提示词历史版本列表（按版本号倒序）"""
+    rows = backtest_prompt_version_crud.list_all(db)
+    return success(
+        [schemas.BacktestPromptVersionResponse.model_validate(r).model_dump() for r in rows]
+    )
+
+
+@router.get('/prompt/versions/{version}')
+def get_prompt_version(version: int, db: Session = Depends(get_db)):
+    """获取指定历史版本的完整分段快照"""
+    row = backtest_prompt_version_crud.get_by_version(db, version)
+    if not row:
+        raise HTTPException(status_code=404, detail=f'版本 v{version} 不存在')
+    try:
+        segments = json.loads(row.segments_json)
+    except Exception:
+        segments = []
+    return success(
+        schemas.BacktestPromptVersionDetailResponse(
+            version=row.version,
+            note=row.note,
+            created_at=row.created_at.isoformat() if row.created_at else None,
+            segments=segments,
+        ).model_dump()
+    )
+
+
+@router.post('/prompt/restore')
+def restore_prompt_version(
+    payload: schemas.BacktestPromptRestoreRequest,
+    db: Session = Depends(get_db),
+):
+    """回滚到指定历史版本：恢复分段内容并生成新版本快照"""
+    history = backtest_prompt_version_crud.get_by_version(db, payload.version)
+    if not history:
+        raise HTTPException(status_code=404, detail=f'版本 v{payload.version} 不存在')
+    try:
+        snapshot = json.loads(history.segments_json)
+    except Exception:
+        raise HTTPException(status_code=500, detail=f'版本 v{payload.version} 快照数据损坏')
+
+    for item in snapshot:
+        seg = backtest_prompt_segment_crud.get_by_key(db, item.get('segment_key', ''))
+        if not seg:
+            continue
+        seg.content = item.get('content', seg.content)
+        seg.title = item.get('title', seg.title)
+        seg.sort_order = item.get('sort_order', seg.sort_order)
+        seg.is_active = 1 if item.get('is_active', True) else 0
+        seg.editable = 1 if item.get('editable', True) else 0
+        db.add(seg)
+
+    next_version = _create_prompt_version(
+        db,
+        payload.note or f'回滚至 v{payload.version}',
+    )
+    db.commit()
+    return success({'version': next_version, 'restored_from': payload.version})
+
+
+@router.post('/prompt/polish')
+async def polish_prompt_segments(
+    req: schemas.BacktestPromptPolishRequest,
+    db: Session = Depends(get_db),
+):
+    """AI 润色可编辑提示词分段，返回 润色后的 segment_key -> content 映射"""
+    settings = get_settings()
+    if not (settings.deepseek_api_key or settings.moonshot_api_key):
+        raise HTTPException(status_code=503, detail='LLM API Key 未配置，请在 .env 中设置 DEEPSEEK_API_KEY 或 MOONSHOT_API_KEY')
+
+    # 仅保留允许修改的分段（库中没有时按默认分段规则）
+    editable_keys = {
+        seg['segment_key']
+        for seg in backtest_engine.DEFAULT_PROMPT_SEGMENTS
+        if seg['editable']
+    }
+    rows = backtest_prompt_segment_crud.list_active(db)
+    if rows:
+        editable_keys = {r.segment_key for r in rows if r.editable}
+
+    targets = [s for s in req.segments if s.segment_key in editable_keys]
+    if not targets:
+        raise HTTPException(status_code=400, detail='没有可润色的分段（受保护分段不支持修改）')
+
+    seg_text = '\n\n'.join(
+        f'分段编号：{i + 1}\n分段标识：{s.segment_key}\n内容：\n{s.content}'
+        for i, s in enumerate(targets)
+    )
+    system_msg = (
+        '你是提示词优化专家。用户会提供若干段中文量化回测交易提示词分段，请逐段润色。'
+        '要求：保持每段原意、策略逻辑与结构；不要改变 JSON 输出契约、硬性约束和字段说明；'
+        '语言更精准简洁、逻辑更清晰，符合 A 股中期趋势主升浪交易风格；不要合并或删除分段。'
+        '只输出一个合法 JSON 对象，键为分段标识（segment_key），值为润色后的完整分段文本，不要输出其他内容。'
+    )
+    user_msg = (
+        '请润色以下提示词分段'
+        + (f'，重点方向：{req.focus}。' if req.focus else '。')
+        + f'\n\n{seg_text}'
+    )
+
+    client = LlmClient(model=settings.llm_model, timeout=180.0, max_retries=1)
+    raw_response = None
+    try:
+        resp = await client.chat(
+            [
+                {'role': 'system', 'content': system_msg},
+                {'role': 'user', 'content': user_msg},
+            ],
+            temperature=0.3,
+        )
+        raw_response = (resp.choices[0].message.content or '').strip()
+        content = raw_response
+        if content.startswith('```'):
+            lines = content.splitlines()
+            if lines and lines[0].startswith('```'):
+                lines = lines[1:]
+            if lines and lines[-1].startswith('```'):
+                lines = lines[:-1]
+            content = '\n'.join(lines).strip()
+        polished = json.loads(content)
+        if not isinstance(polished, dict):
+            raise ValueError('润色结果不是 JSON 对象')
+        # 只回传目标分段的润色结果
+        result = {
+            str(key): str(value)
+            for key, value in polished.items()
+            if str(key) in editable_keys and isinstance(value, str) and value.strip()
+        }
+        if not result:
+            raise ValueError('未解析到有效的润色结果')
+        return success(schemas.BacktestPromptPolishResponse(polished=result, raw=raw_response).model_dump())
+    except Exception as exc:
+        logger.warning('[BACKTEST_PROMPT] AI 润色失败: %s', exc)
+        raise HTTPException(
+            status_code=502,
+            detail=f'AI 润色失败: {exc}；原始返回：{raw_response[:500] if raw_response else "无"}',
+        )
+
+
 @router.get('/task/{task_id}')
 def get_task_status(task_id: str, db: Session = Depends(get_db)):
     """查询后台任务状态（必须放在 /{run_id} 之前，避免路由被 shadow）"""
@@ -381,6 +628,34 @@ def step_backtest_async(
         'status': 'running',
         'hint': '下一天执行中',
     })
+
+
+@router.post('/{run_id}/cancel')
+def cancel_backtest(
+    run_id: int,
+    db: Session = Depends(get_db),
+):
+    """停止当前回测正在执行的后台任务"""
+    run = backtest_run_crud.get_by_id(db, run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail='回测不存在')
+
+    task = (
+        db.query(models.BacktestTask)
+        .filter(
+            models.BacktestTask.run_id == run_id,
+            models.BacktestTask.status == 'running',
+        )
+        .first()
+    )
+    if not task:
+        return success({'run_id': run_id, 'stopped': False, 'message': '没有进行中的任务'})
+
+    task.status = 'failed'
+    task.error = '用户手动停止'
+    task.finished_at = datetime.now()
+    db.commit()
+    return success({'run_id': run_id, 'stopped': True, 'task_id': task.task_id})
 
 
 @router.post('/{run_id}/auto')

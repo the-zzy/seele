@@ -43,6 +43,122 @@ DEFAULT_POOL_FILTERS = {
     'ma_bull': True,                # 均线多头排列
 }
 
+# 提示词默认分段（与 db-ops/migrations/2026-08-10-add-backtest-prompt-segment.sql 的种子一致）
+# 表未初始化或读取失败时回退到这份默认值
+DEFAULT_PROMPT_SEGMENTS: List[dict] = [
+    {
+        'segment_key': 'role',
+        'title': '角色定位与数据原则',
+        'editable': True,
+        'content': (
+            '你是 A 股量化回测交易助手，定位为中期趋势主升浪交易者，只操作优质龙头标的。'
+            '只能依据消息中附带的持仓、候选池和 K 线数据做当日决策，严禁使用任何未来信息。'
+            '候选池已经过严格筛选（流通市值、成交额、换手率、均线多头等条件），任务是从中优中选优，宁缺毋滥。'
+        ),
+    },
+    {
+        'segment_key': 'output',
+        'title': '输出格式与硬性约束',
+        'editable': False,
+        'content': (
+            '【输出格式】只返回一个合法 JSON 对象，不要 Markdown 代码块、注释或多余解释。'
+            '格式：{"sell": [{"symbol": "代码", "quantity": 股数}], "buy": [{"symbol": "代码", "quantity": 股数}], "reasoning": "理由"}。'
+            '示例：{"sell": [{"symbol": "600519", "quantity": 100}], "buy": [{"symbol": "000001", "quantity": 300}], "reasoning": "破位卖出，回踩企稳买入"}。'
+            '硬性约束：'
+            '- sell 只能引用 hold 中已有的持仓代码，buy 只能引用 pool 中的代码；'
+            '- quantity 必须是 100 的正整数倍，且不得超过可卖数量或可用现金；'
+            '- 同一代码在 sell 或 buy 中最多出现一次；当日无操作时输出空数组；'
+            '- reasoning 不超过 80 字。'
+        ),
+    },
+    {
+        'segment_key': 'buy',
+        'title': '买入决策',
+        'editable': True,
+        'content': (
+            '【买入决策】买入优先级：'
+            '1. 趋势主升：均线多头排列（MA5>MA10>MA20 且均向上），股价沿 MA5 或 MA10 稳步上行；'
+            '2. 良性回调：pb 高，股价缩量回踩 MA5/MA10 后再次企稳，多头排列未被破坏；'
+            '3. 龙头属性：同板块中走势最强、量能最健康、市值相对较大的标的，避免小市值跟风股；'
+            '4. 量价配合：vm 在 1.0-2.0 之间温和放量；拒绝 vm>3.0 的天量异常或 vm<0.7 的缩量阴跌。'
+            '禁止买入：连续涨停后开板、异常放量滞涨、情绪炒作标的；pb/mom 双低、刚跌破 MA10 或均线多头排列被破坏的标的。'
+        ),
+    },
+    {
+        'segment_key': 'sell',
+        'title': '卖出决策',
+        'editable': True,
+        'content': (
+            '【卖出决策】只在趋势破坏或主升浪结束时离场，满足任一条件即卖：'
+            '1. 趋势破坏：收盘价连续 2 个交易日低于 MA10，且 MA5 拐头向下；'
+            '2. 主升浪结束：股价跌破 MA20，或 MA5 下穿 MA10 形成死叉；'
+            '3. 量能衰竭：vm 连续 3 个交易日低于 0.8，且股价未能创新高；'
+            '4. 放量滞涨：单日 vm>2.5 但涨幅<1%，且次日不能反包；'
+            '5. 跌停处理：ld=true 当日不卖，次日若仍符合上述任一条件则必须卖出。'
+            '禁止行为：不因单日涨跌或短期浮亏频繁卖出；不卖出仍处主升浪、趋势健康的持仓；不卖出 ld=true 的持仓。'
+        ),
+    },
+    {
+        'segment_key': 'position',
+        'title': '仓位与组合原则',
+        'editable': True,
+        'content': (
+            '【仓位与组合】'
+            '总目标仓位 80%-95%，保留 5%-20% 现金应对调仓，避免长期空仓或轻仓。'
+            '单只个股仓位控制在总资产的 25%-45%，集中持有 2-3 只龙头；同板块/同概念持仓不超过 2 只。'
+            '先卖后买：卖出回笼现金后才能买入，买入金额不得超过卖出后可用现金；现金不足时优先满足最强标的。'
+        ),
+    },
+    {
+        'segment_key': 'discipline',
+        'title': '决策纪律',
+        'editable': True,
+        'content': (
+            '【决策纪律】'
+            '- 有明确卖出信号才卖，无信号则持仓不动；不要为了调仓而制造交易。'
+            '- 池中无符合标准的标的时允许空仓等待，绝不降低标准买入次优标的。'
+            '- 卖出信号较弱时先减仓而非清仓；买入信号不明确时宁可不动。'
+        ),
+    },
+    {
+        'segment_key': 'fields',
+        'title': '字段说明',
+        'editable': False,
+        'content': (
+            '【字段说明】K线 k=[{d=日期,c=收盘价,p=涨跌幅%,t=换手率%}]；'
+            'hold s=代码,n=名称,q=持股数,ac=成本均价,c=当日收盘,mv=市值,up=浮动盈亏%,m5/m10/m20=均线,ld=是否跌停,k=近15日K线；'
+            'pool s=代码,n=名称,l=层级,c=收盘价,m5/m10/m20=均线,pb=良性回调评分(0-1),mom=动能评分(0-1),vm=量比(对5日均值),k=近15日K线。'
+        ),
+    },
+]
+
+
+def _load_prompt_segments(db: Session) -> List[dict]:
+    """读取启用的提示词分段；表不存在、为空或读取失败时回退默认值。"""
+    try:
+        rows = (
+            db.query(models.BacktestPromptSegment)
+            .filter(models.BacktestPromptSegment.is_active == 1)
+            .order_by(
+                models.BacktestPromptSegment.sort_order.asc(),
+                models.BacktestPromptSegment.id.asc(),
+            )
+            .all()
+        )
+        if rows:
+            return [
+                {
+                    'segment_key': r.segment_key,
+                    'title': r.title,
+                    'editable': bool(r.editable),
+                    'content': r.content,
+                }
+                for r in rows
+            ]
+    except Exception as exc:
+        logger.warning('[BACKTEST] 读取提示词分段失败，使用默认提示词: %s', exc)
+    return DEFAULT_PROMPT_SEGMENTS
+
 
 def _fmt_date(d: date) -> str:
     return d.strftime('%Y-%m-%d')
@@ -484,6 +600,7 @@ def _calc_positions(trades: List[models.BacktestTrade]) -> Dict[str, dict]:
 
 
 def _build_prompt(
+    db: Session,
     trade_date: date,
     cash: float,
     total_asset: float,
@@ -546,28 +663,8 @@ def _build_prompt(
             'k': bars,
         })
 
-    system_msg = (
-        '你是量化回测交易助手。请严格基于提供的历史数据做决策，绝不可使用未来价格。'
-        '你必须只输出合法 JSON，不要包含 Markdown 代码块或其他解释。'
-        'JSON 格式：{"sell": [{"symbol": "代码", "quantity": 股数}], "buy": [...], "reasoning": "理由"}。'
-        '所有股数必须是 100 的整数倍。reasoning 控制在 80 字以内。'
-        '你的定位是短期和中期趋势选手，基于 K 线形态、均线排列、换手率变化、量价关系与动能做综合判断。'
-        '目标是在控制风险的前提下尽量满仓运作，避免大量现金闲置；'
-        '单只个股仓位建议不低于总资产的 20%，持仓数量尽量接近上限 3 只。'
-        '买入时必须基于当前可用现金计算股数。若计划先卖出持仓再买入，需确保卖出后到账的现金足够支付买入金额，'
-        '且单只股票买入金额不得超过卖出后预计可用现金。避免提出超出资金能力的买入数量。'
-        '买入时从候选池中做综合分析，构建最优组合，尽量避免买入同方向或同板块的个股以分散风险。'
-        '候选池已剔除当日涨停的股票，不要试图买入不在候选池中的股票。'
-        '买入决策请重点关注以下信号，优先级：良性回调（pb 高） > 量价动能强劲（mom 高、vm>1） > 均线多头排列。'
-        'pb 衡量良性回调：股价回踩 MA5/MA10、均线多头排列、回调缩量、近期仍保持正向动能。'
-        'mom/vm 衡量量价动能：mom 高表示短期/中期涨幅、趋势、放量均强；vm>1 表示当日换手高于 5 日均值，资金活跃。'
-        '避免买入已大幅冲高、放量滞涨、缩量阴跌或 pb/mom 双低的标的。'
-        '当某只持仓股的短期或中期上涨趋势不再成立、出现放量滞涨或跌破关键均线时，可果断卖出；'
-        '若持仓的 ld 字段为 true，表示该股票当日跌停，不允许卖出，请勿对其发起卖出。'
-        '字段缩写：K线 d=日期,c=收盘,p=涨跌幅,t=换手率; '
-        '持仓/池子 s=代码,n=名称,q=股数,ac=均价,c=收盘价,mv=市值,up=浮动盈亏%,l=层,m5/m10/m20=均线,ld=跌停,k=K线列表;'
-        '池子额外字段 pb=良性回调评分(0-1),mom=动能评分(0-1),vm=量比(对5日均值)。'
-    )
+    segments = _load_prompt_segments(db)
+    system_msg = '\n'.join(seg['content'] for seg in segments)
     user_msg = {
         'od': _fmt_date(trade_date),
         'cash': round(cash, 2),
@@ -712,7 +809,7 @@ def _execute_step(db: Session, run: models.BacktestRun, next_date: date) -> dict
     )
 
     messages = _build_prompt(
-        next_date, float(run.cash), total_asset, positions, close_map, pool, klines,
+        db, next_date, float(run.cash), total_asset, positions, close_map, pool, klines,
         records_by_symbol,
     )
 

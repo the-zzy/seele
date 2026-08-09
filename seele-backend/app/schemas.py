@@ -3,7 +3,7 @@
 """
 
 from datetime import date, datetime
-from typing import Optional, List, Any
+from typing import Optional, List, Any, Dict
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 # ==================== 通用响应 ====================
@@ -1452,3 +1452,83 @@ class BacktestQuery(BaseModel):
     page_size: int = Field(default=20, ge=1, le=100, description='每页条数')
     status: Optional[str] = Field(None, description='状态过滤')
 
+
+class BacktestPromptSegmentResponse(BaseModel):
+    """回测-提示词分段响应"""
+    segment_key: str
+    title: str
+    content: str
+    editable: bool = Field(default=True, description='是否允许用户修改')
+    sort_order: int = Field(default=0)
+    is_active: bool = Field(default=True)
+    updated_at: Optional[str] = None
+
+    @field_validator('updated_at', mode='before')
+    @classmethod
+    def validate_timestamp(cls, v):
+        if v is None:
+            return None
+        if hasattr(v, 'strftime'):
+            return v.strftime('%Y-%m-%d %H:%M:%S')
+        return str(v)
+
+    class Config:
+        from_attributes = True
+
+
+class BacktestPromptSegmentUpdate(BaseModel):
+    """回测-提示词分段更新（仅可编辑分段生效）"""
+    segment_key: str
+    content: str = Field(..., min_length=1, max_length=20000)
+
+
+class BacktestPromptBatchUpdate(BaseModel):
+    """回测-提示词批量更新"""
+    segments: List[BacktestPromptSegmentUpdate] = Field(default_factory=list)
+    note: Optional[str] = Field(None, max_length=255, description='版本备注')
+
+
+class BacktestPromptPolishRequest(BaseModel):
+    """回测-提示词 AI 润色请求"""
+    segments: List[BacktestPromptSegmentUpdate] = Field(default_factory=list)
+    focus: Optional[str] = Field(None, description='润色重点说明（可选）')
+
+
+class BacktestPromptPolishResponse(BaseModel):
+    """回测-提示词 AI 润色响应"""
+    polished: Dict[str, str] = Field(default_factory=dict, description='segment_key -> 润色后内容')
+    raw: Optional[str] = None
+
+
+class BacktestPromptVersionResponse(BaseModel):
+    """回测-提示词版本列表项"""
+    id: int
+    version: int
+    note: Optional[str] = None
+    created_at: Optional[str] = None
+
+    @field_validator('created_at', mode='before')
+    @classmethod
+    def validate_timestamp(cls, v):
+        if v is None:
+            return None
+        if hasattr(v, 'strftime'):
+            return v.strftime('%Y-%m-%d %H:%M:%S')
+        return str(v)
+
+    class Config:
+        from_attributes = True
+
+
+class BacktestPromptVersionDetailResponse(BaseModel):
+    """回测-提示词版本详情"""
+    version: int
+    note: Optional[str] = None
+    created_at: Optional[str] = None
+    segments: List[BacktestPromptSegmentResponse] = Field(default_factory=list)
+
+
+class BacktestPromptRestoreRequest(BaseModel):
+    """回测-提示词版本回滚请求"""
+    version: int = Field(..., ge=1, description='要回滚到的历史版本号')
+    note: Optional[str] = Field(None, max_length=255, description='回滚后的版本备注')
