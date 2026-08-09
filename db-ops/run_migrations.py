@@ -161,7 +161,9 @@ def _run_script(
             cur.execute(
                 'INSERT INTO schema_migrations '
                 '(version, script_name, checksum, execution_time_ms, success) '
-                'VALUES (%s, %s, %s, %s, 0)',
+                'VALUES (%s, %s, %s, %s, 0) '
+                'ON DUPLICATE KEY UPDATE checksum=VALUES(checksum), '
+                'execution_time_ms=VALUES(execution_time_ms), success=0, applied_at=CURRENT_TIMESTAMP',
                 (version, script_name, checksum, elapsed),
             )
         conn.commit()
@@ -172,7 +174,9 @@ def _run_script(
         cur.execute(
             'INSERT INTO schema_migrations '
             '(version, script_name, checksum, execution_time_ms, success) '
-            'VALUES (%s, %s, %s, %s, 1)',
+            'VALUES (%s, %s, %s, %s, 1) '
+            'ON DUPLICATE KEY UPDATE checksum=VALUES(checksum), '
+            'execution_time_ms=VALUES(execution_time_ms), success=1, applied_at=CURRENT_TIMESTAMP',
             (version, script_name, checksum, elapsed),
         )
     conn.commit()
@@ -198,6 +202,7 @@ def main() -> int:
         database=cfg['database'],
         charset='utf8mb4',
         autocommit=False,
+        client_flag=pymysql.constants.CLIENT.MULTI_STATEMENTS,
     )
 
     try:
