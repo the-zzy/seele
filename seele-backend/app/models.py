@@ -651,3 +651,68 @@ class BacktestTask(Base):
         Index('idx_backtest_task_run_status', 'run_id', 'status'),
         {'mysql_collate': 'utf8mb4_unicode_ci'},
     )
+
+
+class BacktestPromptSegment(Base):
+    """回测 AI 提示词分段表（可编辑段与受保护段分离）"""
+    __tablename__ = 'backtest_prompt_segment'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    version = Column(Integer, nullable=False, default=1, comment='当前提示词版本号')
+    segment_key = Column(String(50), unique=True, nullable=False, index=True, comment='分段标识')
+    title = Column(String(100), nullable=False, comment='分段标题')
+    content = Column(Text, nullable=False, comment='分段内容')
+    editable = Column(Integer, nullable=False, default=1, comment='是否允许用户修改 1=是 0=否')
+    sort_order = Column(Integer, nullable=False, default=0, comment='展示排序')
+    is_active = Column(Integer, nullable=False, default=1, comment='是否启用 1=是 0=否')
+    created_at = Column(TIMESTAMP, server_default=func.now(), comment='创建时间')
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), comment='更新时间')
+
+    __table_args__ = {
+        'mysql_collate': 'utf8mb4_unicode_ci',
+    }
+
+
+class BacktestPromptVersion(Base):
+    """回测提示词版本快照表（每次保存/回滚生成一个新版本）"""
+    __tablename__ = 'backtest_prompt_version'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    version = Column(Integer, unique=True, nullable=False, index=True, comment='版本号（单调递增）')
+    note = Column(String(255), nullable=True, comment='版本备注')
+    segments_json = Column(Text, nullable=False, comment='该版本全部分段快照(JSON)')
+    created_at = Column(TIMESTAMP, server_default=func.now(), comment='创建时间')
+
+    __table_args__ = {
+        'mysql_collate': 'utf8mb4_unicode_ci',
+    }
+
+
+class AgentSession(Base):
+    """AI 助手会话表"""
+    __tablename__ = 'agent_session'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    session_id = Column(String(64), unique=True, nullable=False, index=True, comment='会话UUID')
+    created_at = Column(TIMESTAMP, server_default=func.now(), comment='创建时间')
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), index=True, comment='更新时间')
+
+    __table_args__ = {
+        'mysql_collate': 'utf8mb4_unicode_ci',
+    }
+
+
+class AgentMessage(Base):
+    """AI 助手消息表（content 存储完整消息 JSON，含 tool_calls 等字段）"""
+    __tablename__ = 'agent_message'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    session_id = Column(String(64), nullable=False, index=True, comment='会话UUID')
+    role = Column(String(20), nullable=False, index=True, comment='角色: user/assistant/tool')
+    content = Column(Text, nullable=True, comment='消息内容(JSON)')
+    created_at = Column(TIMESTAMP, server_default=func.now(), index=True, comment='创建时间')
+
+    __table_args__ = (
+        Index('idx_agent_message_session_id_id', 'session_id', 'id'),
+        {'mysql_collate': 'utf8mb4_unicode_ci'},
+    )
