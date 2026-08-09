@@ -11,9 +11,9 @@ from app.database import SessionLocal
 from app.routes.market_sentiment import _persist_market_sentiment
 from app.routes.sync import (
     _register_task,
+    _run_sync_daily_core,
     _run_sync_indicator_bg,
     _sync_board_daily_em,
-    _sync_daily_bulk,
     _sync_etf_daily_em,
     _sync_financial_bulk,
     _sync_stock_basic_from_akshare,
@@ -79,41 +79,12 @@ def _run_scheduled_sync_daily(db, log_id: int, only_missing: bool = False) -> No
             db.commit()
             return
 
-    source = 'baostock'
-    if not _test_baostock():
-        if _test_akshare():
-            source = 'akshare'
-        else:
-            raise RuntimeError('Baostock 和 AkShare 均不可用')
-
     log = crud.sync_job_log_crud.get_by_id(db, log_id)
     if log:
         log.trade_date = trade_date
         db.commit()
 
-    result = _sync_daily_bulk(trade_date, source=source, only_missing=only_missing)
-
-    # 日线同步完成后自动预计算市场情绪
-    from datetime import datetime as _datetime
-    trade_date_obj = _datetime.strptime(trade_date, '%Y%m%d').date()
-    try:
-        _persist_market_sentiment(db, trade_date_obj)
-        logger.info('[SCHEDULER] 交易日 %s 市场情绪预计算完成', trade_date)
-    except Exception as exc:
-        logger.warning('[SCHEDULER] 市场情绪预计算失败: %s', exc)
-
-    crud.sync_job_log_crud.finish(
-        db,
-        log_id,
-        status='success',
-        success_count=result.get('upserted', 0),
-        failed_count=result.get('failed', 0),
-        skipped_count=result.get('skipped', 0),
-        total_count=result.get('total_stocks', 0),
-        trade_date=trade_date,
-        extra_info=f'source={source}, only_missing={only_missing}',
-    )
-    db.commit()
+    _run_sync_daily_core(db, log_id, trade_date, only_missing=only_missing, rebuild_portfolio=True)
 
 
 @_with_job_log('daily')

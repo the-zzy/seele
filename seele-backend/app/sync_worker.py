@@ -7,7 +7,10 @@ FastAPI 路由注册、数据库引擎创建等副作用。
 每个子进程函数都是自包含的（import 在函数内部），可独立被 pickle 序列化。
 """
 
+import logging
 import socket
+
+logger = logging.getLogger(__name__)
 
 
 def _fetch_akshare_batch(symbols: list, trade_date: str, preclose_map: dict) -> tuple:
@@ -79,14 +82,25 @@ def _fetch_akshare_batch(symbols: list, trade_date: str, preclose_map: dict) -> 
     return records, skipped, failed
 
 
-def _fetch_baostock_chunk(symbols: list, trade_date: str) -> tuple:
-    """子进程：单进程内串行拉取 baostock，带每只股的硬超时保护。
+def _fetch_baostock_chunk(
+    symbols: list,
+    trade_date: str,
+    chunk_threads: int = 5,
+    per_request_timeout: float = 8.0,
+    retry_timeout: float = 12.0,
+    retry_attempts: int = 1,
+    request_delay: float = 0.15,
+) -> tuple:
+    """子进程：单 session 内多线程并发拉取 baostock。
 
-    每个进程持有独立的 baostock 登录态，不会与其他进程冲突。
-    返回 (records, skipped, failed)
+    每个 chunk 只登录一次 baostock，chunk 内用 ThreadPoolExecutor 并发查询多只股，
+    提交任务时带随机抖动，单只超时后重试一次。返回 (records, skipped, failed)
     """
     import concurrent.futures
+    import random
+    import time
     import baostock as bs
+    import socket
 
     date_fmt = f"{trade_date[:4]}-{trade_date[4:6]}-{trade_date[6:]}" if len(trade_date) == 8 else trade_date
 
@@ -94,20 +108,23 @@ def _fetch_baostock_chunk(symbols: list, trade_date: str) -> tuple:
     skipped = []
     failed = []
 
-    old_timeout = socket.getdefaulttimeout()
-    socket.setdefaulttimeout(10)
-
-    def _login():
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as te:
+    def _login(timeout: float = 10.0) -> tuple[bool, str]:
+        old = socket.getdefaulttimeout()
+        socket.setdefaulttimeout(timeout)
+        te = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        try:
             ft = te.submit(bs.login)
             try:
-                lg = ft.result(timeout=10)
+                lg = ft.result(timeout=timeout)
                 return lg.error_code == '0', lg.error_msg
             except concurrent.futures.TimeoutError:
-                return False, 'baostock login timeout (10s)'
+                return False, 'baostock login timeout'
+        finally:
+            te.shutdown(wait=False)
+            socket.setdefaulttimeout(old)
 
     def _fetch_one(symbol: str) -> tuple:
-        """返回 (record_dict | None, skip_symbol | None, fail_dict | None)"""
+        """单只股票查询一次，返回 (record, skip_symbol, fail_dict)。不处理重试。"""
         if symbol.startswith('6'):
             prefix = 'sh'
         elif symbol.startswith(('0', '2', '3')):
@@ -116,45 +133,22 @@ def _fetch_baostock_chunk(symbols: list, trade_date: str) -> tuple:
             prefix = 'bj'
         code = f'{prefix}.{symbol}'
 
-        rows = []
-        rs = None
-        for attempt in range(2):
-            try:
-                rs = bs.query_history_k_data_plus(
-                    code,
-                    'date,code,open,high,low,close,preclose,volume,amount,turn,pctChg',
-                    start_date=date_fmt, end_date=date_fmt,
-                    frequency='d', adjustflag='2',
-                )
-                rows = []
-                count = 0
-                while (rs.error_code == '0') and rs.next():
-                    rows.append(rs.get_row_data())
-                    count += 1
-                    if count >= 10:
-                        break
-                if rs.error_code == '0':
-                    break
-
-                if '用户未登录' in (rs.error_msg or '') and attempt == 0:
-                    try:
-                        bs.logout()
-                    except Exception:
-                        pass
-                    ok, msg = _login()
-                    if not ok:
-                        return None, None, {'symbol': symbol, 'reason': f'Baostock relogin failed: {msg}'}
-                    continue
-                break
-            except socket.timeout:
-                return None, None, {'symbol': symbol, 'reason': 'baostock request timeout (10s)'}
-            except Exception as e:
-                return None, None, {'symbol': symbol, 'reason': str(e)}
-
-        if rs is None:
-            return None, None, None
+        rs = bs.query_history_k_data_plus(
+            code,
+            'date,code,open,high,low,close,preclose,volume,amount,turn,pctChg',
+            start_date=date_fmt, end_date=date_fmt,
+            frequency='d', adjustflag='2',
+        )
         if rs.error_code != '0':
             return None, None, {'symbol': symbol, 'reason': rs.error_msg}
+
+        rows = []
+        count = 0
+        while (rs.error_code == '0') and rs.next():
+            rows.append(rs.get_row_data())
+            count += 1
+            if count >= 10:
+                break
         if not rows:
             return None, symbol, None
 
@@ -183,37 +177,85 @@ def _fetch_baostock_chunk(symbols: list, trade_date: str) -> tuple:
         }
         return record, None, None
 
+    def _run_batch(batch_symbols: list, timeout: float) -> dict:
+        """并发跑一批股票，返回 symbol -> (record, skip, fail)"""
+        old = socket.getdefaulttimeout()
+        socket.setdefaulttimeout(timeout + 1)
+        executor = concurrent.futures.ThreadPoolExecutor(max_workers=chunk_threads)
+        try:
+            results: dict = {}
+            futures = {}
+            for symbol in batch_symbols:
+                futures[executor.submit(_fetch_one, symbol)] = symbol
+                if request_delay:
+                    time.sleep(random.uniform(0, request_delay))
+            for future in concurrent.futures.as_completed(futures):
+                symbol = futures[future]
+                try:
+                    results[symbol] = future.result(timeout=timeout + 5)
+                except concurrent.futures.TimeoutError:
+                    results[symbol] = (None, None, {'symbol': symbol, 'reason': f'timeout ({timeout}s)'})
+                except Exception as exc:
+                    results[symbol] = (None, None, {'symbol': symbol, 'reason': str(exc)})
+            return results
+        finally:
+            executor.shutdown(wait=False)
+            socket.setdefaulttimeout(old)
+
+    def _consume_result(record, skip, fail):
+        if record:
+            records.append(record)
+        elif skip:
+            skipped.append(skip)
+        elif fail:
+            failed.append(fail)
+
+    start = time.monotonic()
     try:
         ok, msg = _login()
         if not ok:
             return [], [], [{'symbol': s, 'reason': f'Baostock login failed: {msg}'} for s in symbols]
 
-        for symbol in symbols:
-            # 每只股用独立线程执行，带 10s 硬超时
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as te:
-                ft = te.submit(_fetch_one, symbol)
-                try:
-                    record, skip, fail = ft.result(timeout=10)
-                except concurrent.futures.TimeoutError:
-                    failed.append({'symbol': symbol, 'reason': 'timeout (10s)'})
-                    continue
-                except Exception as exc:
-                    failed.append({'symbol': symbol, 'reason': str(exc)})
-                    continue
+        first_results = _run_batch(symbols, per_request_timeout)
 
-            if record:
-                records.append(record)
-            elif skip:
-                skipped.append(skip)
-            elif fail:
-                failed.append(fail)
+        retry_symbols = []
+        need_relogin = False
+        for symbol in symbols:
+            record, skip, fail = first_results[symbol]
+            if record or skip:
+                _consume_result(record, skip, fail)
+                continue
+            reason = (fail.get('reason') or '').lower() if fail else ''
+            if '用户未登录' in reason or '用户未登陆' in reason:
+                need_relogin = True
+                retry_symbols.append(symbol)
+            elif 'timeout' in reason or 'socket.timeout' in reason:
+                retry_symbols.append(symbol)
+            else:
+                _consume_result(record, skip, fail)
+
+        if retry_attempts > 0 and retry_symbols:
+            if need_relogin:
+                try:
+                    bs.logout()
+                except Exception:
+                    pass
+                _login()
+            retry_results = _run_batch(retry_symbols, retry_timeout)
+            for symbol in retry_symbols:
+                record, skip, fail = retry_results[symbol]
+                _consume_result(record, skip, fail)
     finally:
-        socket.setdefaulttimeout(old_timeout)
         try:
             bs.logout()
         except Exception:
             pass
 
+    elapsed = time.monotonic() - start
+    logger.info(
+        '[BS_CHUNK] trade_date=%s symbols=%d records=%d skipped=%d failed=%d elapsed=%.2fs',
+        trade_date, len(symbols), len(records), len(skipped), len(failed), elapsed
+    )
     return records, skipped, failed
 
 
