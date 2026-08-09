@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFixedRows } from '@/composables/useFixedRows'
 import MobileCardList from '@/components/common/MobileCardList.vue'
@@ -16,6 +17,27 @@ const emit = defineEmits(['sort', 'row-dblclick'])
 const { isMobile } = useViewport()
 
 const paddedList = useFixedRows(() => props.list)
+
+const expandedCards = ref(new Set())
+
+function cardKey (item) {
+  return item.id ?? item.symbol ?? item.name
+}
+
+function isExpanded (item) {
+  return expandedCards.value.has(cardKey(item))
+}
+
+function toggleExpand (item) {
+  const key = cardKey(item)
+  const next = new Set(expandedCards.value)
+  if (next.has(key)) {
+    next.delete(key)
+  } else {
+    next.add(key)
+  }
+  expandedCards.value = next
+}
 
 const columns = [
   { key: 'symbol', label: '代码', align: 'left' },
@@ -104,18 +126,25 @@ function getScoreTooltip (item) {
       <template #default="{ item }">
         <div
           class="stock-card"
-          :class="{ 'hard-fail': item.score && !item.score.hard_pass, holding: item.isHolding }"
+          :class="{ 'hard-fail': item.score && !item.score.hard_pass, holding: item.isHolding, expanded: isExpanded(item) }"
         >
           <div class="card-header">
-            <span class="card-code">{{ extractCodeNum(item.symbol) }}</span>
+            <span v-if="isExpanded(item)" class="card-code">{{ extractCodeNum(item.symbol) }}</span>
             <span class="card-name">{{ item.name }}</span>
             <span
               class="score-tag"
               :class="getScoreClass(item.score)"
               :title="getScoreTooltip(item)"
             >{{ getScoreLabel(item.score) }}</span>
+            <button
+              class="card-expand"
+              :aria-label="isExpanded(item) ? '收起详情' : '展开详情'"
+              @click.stop="toggleExpand(item)"
+            >
+              <span class="chevron" :class="{ open: isExpanded(item) }">▾</span>
+            </button>
           </div>
-          <div class="card-fields">
+          <div v-show="isExpanded(item)" class="card-fields">
             <div class="card-field">
               <span class="field-label">趋势分</span>
               <span class="field-value">{{ item.score?.trend_score ?? '—' }}</span>
@@ -282,6 +311,12 @@ function getScoreTooltip (item) {
     border-color: rgba(245, 158, 11, 0.2);
   }
 
+  &:not(.expanded) .card-header {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
   .card-header {
     display: flex;
     align-items: center;
@@ -331,5 +366,35 @@ function getScoreTooltip (item) {
     font-size: 13px;
     color: var(--text-primary);
   }
+}
+
+.card-expand {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+
+  &:active {
+    background: var(--bg-tertiary);
+  }
+}
+
+.chevron {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.chevron.open {
+  transform: rotate(180deg);
 }
 </style>

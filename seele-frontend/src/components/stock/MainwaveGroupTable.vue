@@ -17,6 +17,27 @@ const emit = defineEmits(['sort', 'row-dblclick'])
 
 const { isMobile } = useViewport()
 
+const expandedCards = ref(new Set())
+
+function cardKey (item) {
+  return item.id ?? item.symbol ?? item.name
+}
+
+function isExpanded (item) {
+  return expandedCards.value.has(cardKey(item))
+}
+
+function toggleExpand (item) {
+  const key = cardKey(item)
+  const next = new Set(expandedCards.value)
+  if (next.has(key)) {
+    next.delete(key)
+  } else {
+    next.add(key)
+  }
+  expandedCards.value = next
+}
+
 const layers = [20, 10, 5, 'OFF']
 
 function getLayerLabel (layer) {
@@ -245,14 +266,21 @@ function setTabRef (el, idx) {
           @click-item="onClick"
         >
           <template #default="{ item }">
-            <div class="stock-card" :class="{ holding: item.isHolding }">
+            <div class="stock-card" :class="{ holding: item.isHolding, expanded: isExpanded(item) }">
               <div class="card-header">
-                <span class="card-code">{{ extractCodeNum(item.symbol) }}</span>
+                <span v-if="isExpanded(item)" class="card-code">{{ extractCodeNum(item.symbol) }}</span>
                 <span class="card-name">{{ item.name }}</span>
-                <span v-if="item.industry" class="card-industry">{{ item.industry }}</span>
+                <span v-if="isExpanded(item) && item.industry" class="card-industry">{{ item.industry }}</span>
                 <span class="score-tag" :class="getScoreClass(item.score)">{{ getScoreLabel(item.score) }}</span>
+                <button
+                  class="card-expand"
+                  :aria-label="isExpanded(item) ? '收起详情' : '展开详情'"
+                  @click.stop="toggleExpand(item)"
+                >
+                  <span class="chevron" :class="{ open: isExpanded(item) }">▾</span>
+                </button>
               </div>
-              <div class="card-fields">
+              <div v-show="isExpanded(item)" class="card-fields">
                 <div class="card-field">
                   <span class="field-label">股价</span>
                   <span class="field-value">{{ item.close != null ? formatNumber(item.close) : '-' }}</span>
@@ -542,6 +570,14 @@ function setTabRef (el, idx) {
 .stock-table .score-poor { color: var(--down); }
 
 @media (max-width: 768px) {
+  .group-section {
+    overflow: visible;
+  }
+
+  .table-section {
+    overflow: visible;
+  }
+
   .tab-list {
     scrollbar-width: auto;
 
@@ -569,6 +605,12 @@ function setTabRef (el, idx) {
   &.holding {
     background: rgba(245, 158, 11, 0.08);
     border-color: rgba(245, 158, 11, 0.2);
+  }
+
+  &:not(.expanded) .card-header {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
   }
 
   .card-header {
@@ -633,5 +675,35 @@ function setTabRef (el, idx) {
     font-size: 13px;
     color: var(--text-primary);
   }
+}
+
+.card-expand {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+
+  &:active {
+    background: var(--bg-tertiary);
+  }
+}
+
+.chevron {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.chevron.open {
+  transform: rotate(180deg);
 }
 </style>

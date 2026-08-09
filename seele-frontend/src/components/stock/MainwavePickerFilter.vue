@@ -1,10 +1,18 @@
 <script setup>
+import { ref } from 'vue'
+
 const props = defineProps({
   modelValue: { type: Object, default: () => ({}) },
   showSymbol: { type: Boolean, default: true }
 })
 
 const emit = defineEmits(['update:modelValue', 'search', 'reset'])
+
+const collapsed = ref(true)
+
+function toggleCollapsed () {
+  collapsed.value = !collapsed.value
+}
 
 function updateField (key, value) {
   emit('update:modelValue', { ...props.modelValue, [key]: value })
@@ -20,7 +28,20 @@ function onReset () {
 </script>
 
 <template>
-  <div class="filter-section">
+  <div class="filter-section" :class="{ collapsed }">
+    <div
+      class="filter-head"
+      role="button"
+      tabindex="0"
+      @click="toggleCollapsed"
+      @keyup.enter="toggleCollapsed"
+    >
+      <span class="filter-head-label">筛选条件</span>
+      <span class="filter-head-toggle">
+        <span class="filter-head-text">{{ collapsed ? '展开' : '收起' }}</span>
+        <span class="chevron" :class="{ open: !collapsed }">▾</span>
+      </span>
+    </div>
     <label class="field">
       <span class="field-label">名称</span>
       <input
@@ -105,6 +126,42 @@ function onReset () {
   border: 1px solid var(--rule);
   border-radius: 6px;
   margin-bottom: 10px;
+}
+
+.filter-head {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+
+  .filter-head-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-secondary);
+  }
+
+  .filter-head-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .chevron {
+    display: inline-block;
+    transition: transform 0.2s ease;
+    font-size: 11px;
+  }
+
+  .chevron.open {
+    transform: rotate(180deg);
+  }
 }
 
 .field {
@@ -209,9 +266,27 @@ function onReset () {
 
 @media (max-width: 768px) {
   .filter-section {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
+    align-items: stretch;
+  }
+
+  .filter-head {
+    display: flex;
+    grid-column: 1 / -1;
+    min-height: var(--touch-target);
+    padding: 2px 2px 0;
+  }
+
+  .filter-section.collapsed {
+    gap: 0;
+    padding: 4px 12px;
+
+    .field,
+    .filter-actions {
+      display: none;
+    }
   }
 
   .field {
@@ -219,6 +294,7 @@ function onReset () {
     align-items: stretch;
     gap: 5px;
     flex: 1 1 auto;
+    min-width: 0;
 
     .field-label {
       width: auto;
@@ -228,13 +304,30 @@ function onReset () {
     input {
       width: 100%;
       box-sizing: border-box;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+  }
+
+  .field.checkbox-field {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 2px 2px 0;
+
+    input[type='checkbox'] {
+      width: 18px;
+      height: 18px;
     }
   }
 
   .filter-actions {
+    grid-column: 1 / -1;
     justify-content: stretch;
     width: 100%;
     margin-left: 0;
+    gap: 10px;
 
     button {
       flex: 1;
