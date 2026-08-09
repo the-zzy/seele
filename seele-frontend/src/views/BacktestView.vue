@@ -11,6 +11,7 @@ import BacktestStatsCards from '@/components/backtest/BacktestStatsCards.vue'
 import BacktestTradeTable from '@/components/backtest/BacktestTradeTable.vue'
 import BacktestPositionTable from '@/components/backtest/BacktestPositionTable.vue'
 import BacktestPoolTable from '@/components/backtest/BacktestPoolTable.vue'
+import BacktestPromptModal from '@/components/backtest/BacktestPromptModal.vue'
 
 const run = ref(null)
 const snapshots = ref([])
@@ -24,6 +25,7 @@ const autoRunning = ref(false)
 const activeTab = ref('positions')
 const showDeleteConfirm = ref(false)
 const showClearAllConfirm = ref(false)
+const showPromptModal = ref(false)
 const runList = ref([])
 const selectedRunId = ref(null)
 
@@ -325,6 +327,20 @@ async function onAuto () {
   }
 }
 
+async function onCancel () {
+  if (!run.value) return
+  try {
+    await backtestApi.cancel(run.value.id)
+    clearInterval(pollTimer)
+    stepLoading.value = false
+    autoRunning.value = false
+    await loadRun(run.value.id)
+    toast.success('已停止当前任务')
+  } catch (e) {
+    toast.error('停止失败: ' + (e.message || '未知错误'))
+  }
+}
+
 async function onRevert () {
   if (!run.value) return
   try {
@@ -532,9 +548,11 @@ async function loadLatestRun () {
             <select v-model="form.aiModel" class="model-select">
               <option value="kimi-k2.7">Kimi k2.7</option>
               <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
+              <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
             </select>
           </label>
           <button class="btn-config" @click="onCreate" :disabled="loading">创建回测</button>
+          <button class="btn-config" @click="showPromptModal = true">提示词</button>
         </div>
       </template>
     </PageHero>
@@ -586,6 +604,13 @@ async function loadLatestRun () {
             @click="onAuto"
           >
             {{ autoRunning ? '自动运行中…' : '自动运行' }}
+          </button>
+          <button
+            class="btn-danger"
+            :disabled="!(stepLoading || autoRunning)"
+            @click="onCancel"
+          >
+            停止
           </button>
         </div>
       </div>
@@ -677,7 +702,7 @@ async function loadLatestRun () {
           <tbody>
             <tr v-for="d in decisions" :key="d.id" class="data-row">
               <td class="mono">{{ d.trade_date }}</td>
-              <td class="mono"><pre>{{ d.parsed_actions }}</pre></td>
+              <td class="mono"><pre class="decisions-pre">{{ d.parsed_actions }}</pre></td>
               <td class="num">{{ d.latency_ms ?? '-' }}</td>
             </tr>
           </tbody>
@@ -703,6 +728,8 @@ async function loadLatestRun () {
         @confirm="doClearAll"
         @cancel="showClearAllConfirm = false"
       />
+
+      <BacktestPromptModal v-model:visible="showPromptModal" />
     </div>
   </div>
 </template>
@@ -717,6 +744,9 @@ async function loadLatestRun () {
   overflow: auto;
 
   @media (max-width: 768px) {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
     padding: 4px 16px 12px;
   }
 }
@@ -996,5 +1026,85 @@ async function loadLatestRun () {
   overflow: auto;
   border: 1px solid var(--rule);
   border-radius: 8px;
+}
+
+/* ==================== 移动端适配 ==================== */
+@media (max-width: 768px) {
+  .form-row.inline {
+    width: 100%;
+
+    label {
+      flex: 1 1 42%;
+      min-width: 140px;
+
+      input {
+        flex: 1;
+        width: 100%;
+        min-width: 0;
+      }
+    }
+
+    .model-select {
+      width: 100%;
+    }
+  }
+
+  .control-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .run-info {
+    flex-wrap: wrap;
+  }
+
+  .run-select {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+
+    button {
+      width: 100%;
+      text-align: center;
+    }
+  }
+
+  .tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+
+    .tab {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+  }
+
+  .chart-card {
+    min-height: 180px;
+  }
+
+  .decisions-pre {
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 420px) {
+  .form-row.inline {
+    label {
+      flex: 1 1 100%;
+    }
+  }
 }
 </style>
