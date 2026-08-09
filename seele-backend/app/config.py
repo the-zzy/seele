@@ -42,7 +42,13 @@ class Settings(BaseSettings):
     # DeepSeek AI 配置
     deepseek_api_key: str = ""
     deepseek_model: str = "deepseek-v4-pro"
+    deepseek_flash_model: str = "deepseek-v4-flash"
     deepseek_base_url: str = "https://api.deepseek.com/v1"
+
+    # 自定义 OpenAI 兼容接口（可选，用于接入其他模型提供方）
+    llm_extra_api_key: str = ""
+    llm_extra_base_url: str = ""
+    llm_extra_models: str = ""
 
     # 默认 LLM 模型（为空时按可用 key 自动选择）
     llm_model: Optional[str] = None
@@ -68,6 +74,17 @@ class Settings(BaseSettings):
     uvicorn_workers: Optional[int] = None
     sync_max_workers: Optional[int] = None
 
+    # Baostock 日线同步并发调优（None 表示使用 deploy_env 自动推导）
+    baostock_chunk_size: Optional[int] = None
+    baostock_chunk_threads: Optional[int] = None
+    baostock_per_request_timeout: Optional[float] = None
+    baostock_retry_timeout: Optional[float] = None
+    baostock_retry_attempts: Optional[int] = None
+    baostock_request_delay: Optional[float] = None
+
+    # AkShare 日线同步分片大小（None 表示使用 deploy_env 自动推导）
+    akshare_chunk_size: Optional[int] = None
+
     @model_validator(mode="after")
     def apply_env_defaults(self):
         defaults = {
@@ -77,6 +94,13 @@ class Settings(BaseSettings):
                 "uvicorn_reload": True,
                 "uvicorn_workers": 1,
                 "sync_max_workers": 10,
+                "baostock_chunk_size": 40,
+                "baostock_chunk_threads": 1,
+                "baostock_per_request_timeout": 5.0,
+                "baostock_retry_timeout": 8.0,
+                "baostock_retry_attempts": 1,
+                "baostock_request_delay": 0.0,
+                "akshare_chunk_size": 200,
             },
             "prod": {
                 "db_pool_size": 5,
@@ -84,7 +108,14 @@ class Settings(BaseSettings):
                 "uvicorn_reload": False,
                 "uvicorn_workers": 1,
                 "sync_max_workers": 2,
-            }
+                "baostock_chunk_size": 40,
+                "baostock_chunk_threads": 1,
+                "baostock_per_request_timeout": 8.0,
+                "baostock_retry_timeout": 12.0,
+                "baostock_retry_attempts": 1,
+                "baostock_request_delay": 0.0,
+                "akshare_chunk_size": 200,
+            },
         }
 
         env_defaults = defaults.get(self.deploy_env, defaults["dev"])
@@ -108,6 +139,11 @@ class Settings(BaseSettings):
     def database_url(self) -> str:
         """数据库连接URL"""
         return f"mysql+pymysql://{self.db_user}:{self.db_password}@{self.db_host}:{self.db_port}/{self.db_name}"
+
+    @property
+    def llm_extra_models_list(self) -> list[str]:
+        """解析逗号分隔的自定义模型 ID 列表"""
+        return [m.strip() for m in self.llm_extra_models.split(',') if m.strip()]
 
     class Config:
         env_file = ".env"

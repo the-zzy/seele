@@ -49,7 +49,7 @@ async def lifespan(app: FastAPI):
     )
     scheduler.add_job(
         scheduled_sync_daily,
-        trigger=CronTrigger(hour=23, minute=55, day_of_week='mon-fri'),
+        trigger=CronTrigger(hour=20, minute=40, day_of_week='mon-fri'),
         id='sync_daily',
         name='股票日线数据同步',
         replace_existing=True,

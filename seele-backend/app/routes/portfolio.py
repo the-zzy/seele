@@ -3,6 +3,7 @@
 """
 
 from datetime import date, datetime
+from decimal import Decimal
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -28,13 +29,45 @@ router = APIRouter(tags=['持仓管理'])
 # ==================== 辅助函数 ====================
 
 
+def _get_etf_codes(db: Session, symbols: List[str]) -> set[str]:
+    """返回 symbols 中属于 ETF 的代码集合
+
+    ETF 日线存放在 board_daily 而不是 stock_daily，持仓取价需要回退查询。
+    优先按 board_info.category='etf' 判定；对尚未收录进 board_info 的
+    沪市 5xxxxx / 深市 1xxxxx 代码做形态兜底。
+    """
+    if not symbols:
+        return set()
+    rows = (
+        db.query(models.BoardInfo.code)
+        .filter(
+            models.BoardInfo.code.in_(symbols),
+            models.BoardInfo.category == 'etf',
+        )
+        .all()
+    )
+    codes = {r[0] for r in rows}
+    for s in symbols:
+        if s.isdigit() and s.startswith(('5', '1')):
+            codes.add(s)
+    return codes
+
+
 def _get_latest_close(db: Session, symbol: str, target_date: date = None) -> Optional[float]:
-    """获取某股票最新收盘价"""
+    """获取某股票最新收盘价（ETF 回退 board_daily）"""
     query = db.query(models.StockDaily).filter(models.StockDaily.symbol == symbol)
     if target_date:
         query = query.filter(models.StockDaily.trade_date <= target_date)
     result = query.order_by(models.StockDaily.trade_date.desc()).first()
-    return result.close if result else None
+    if result:
+        return result.close
+    if symbol in _get_etf_codes(db, [symbol]):
+        board_query = db.query(models.BoardDaily).filter(models.BoardDaily.code == symbol)
+        if target_date:
+            board_query = board_query.filter(models.BoardDaily.trade_date <= target_date)
+        board_result = board_query.order_by(models.BoardDaily.trade_date.desc()).first()
+        return board_result.close if board_result else None
+    return None
 
 
 def _parse_trade_date_str(date_str: str) -> date:
@@ -44,7 +77,7 @@ def _parse_trade_date_str(date_str: str) -> date:
 
 
 def _validate_price_by_daily(db: Session, symbol: str, trade_date: date, price: float) -> Optional[str]:
-    """根据当日日线最高价/最低价校验成交价格是否合理"""
+    """根据当日日线最高价/最低价校验成交价格是否合理（ETF 回退 board_daily）"""
     daily = (
         db.query(models.StockDaily)
         .filter(
@@ -55,11 +88,23 @@ def _validate_price_by_daily(db: Session, symbol: str, trade_date: date, price: 
         )
         .first()
     )
+    if not daily and symbol in _get_etf_codes(db, [symbol]):
+        daily = (
+            db.query(models.BoardDaily)
+            .filter(
+                and_(
+                    models.BoardDaily.code == symbol,
+                    models.BoardDaily.trade_date == trade_date,
+                )
+            )
+            .first()
+        )
     if not daily:
         return None
-    if daily.high is not None and price > daily.high:
+    price_dec = Decimal(str(price))
+    if daily.high is not None and price_dec > Decimal(str(daily.high)):
         return f'成交价格 {price} 超过当日最高价 {daily.high}'
-    if daily.low is not None and price < daily.low:
+    if daily.low is not None and price_dec < Decimal(str(daily.low)):
         return f'成交价格 {price} 低于当日最低价 {daily.low}'
     return None
 
@@ -68,6 +113,7 @@ def _get_latest_close_batch(db: Session, symbols: List[str]) -> dict[str, float]
     """批量获取多只股票最新收盘价，返回 {symbol: close}
 
     使用每只股票各自的最新有数据日期，避免停牌股票因统一日期无数据而遗漏。
+    ETF（board_daily）在 stock_daily 无数据时回退查询。
     """
     if not symbols:
         return {}
@@ -96,7 +142,35 @@ def _get_latest_close_batch(db: Session, symbols: List[str]) -> dict[str, float]
         .all()
     )
 
-    return {r.symbol: r.close for r in results}
+    price_map = {r.symbol: r.close for r in results}
+
+    missing = [s for s in symbols if s not in price_map]
+    etf_missing = [s for s in missing if s in _get_etf_codes(db, missing)]
+    if etf_missing:
+        board_subq = (
+            db.query(
+                models.BoardDaily.code,
+                func.max(models.BoardDaily.trade_date).label('max_date')
+            )
+            .filter(models.BoardDaily.code.in_(etf_missing))
+            .group_by(models.BoardDaily.code)
+            .subquery()
+        )
+        board_results = (
+            db.query(models.BoardDaily.code, models.BoardDaily.close)
+            .join(
+                board_subq,
+                and_(
+                    models.BoardDaily.code == board_subq.c.code,
+                    models.BoardDaily.trade_date == board_subq.c.max_date
+                )
+            )
+            .all()
+        )
+        for code, close in board_results:
+            price_map[code] = close
+
+    return price_map
 
 
 def _get_config(db: Session) -> models.PortfolioConfig:
@@ -395,6 +469,50 @@ def _sync_all_closed(db: Session) -> None:
             portfolio_closed_crud.create(db, closed_data)
 
 
+def _calc_realized_pnl_increments(trades: List[models.PortfolioTrade]) -> dict:
+    """按股票逐笔计算每日已实现盈亏增量（清仓周期闭合时确认）。
+
+    口径与 `_calc_closed_for_symbol` 一致：
+    realized = 卖出金额 - 买入金额 - 手续费 + 分红。
+    返回 {trade_date: 当日新增的已实现盈亏}。
+    """
+    by_symbol: dict[str, List[models.PortfolioTrade]] = {}
+    for t in trades:
+        by_symbol.setdefault(t.symbol, []).append(t)
+
+    increments: dict[date, float] = {}
+    for ts in by_symbol.values():
+        ts.sort(key=lambda x: (x.trade_date, x.id))
+        pos_qty = 0
+        cyc_buy_amt = 0.0
+        cyc_sell_amt = 0.0
+        cyc_fee = 0.0
+        cyc_dividend = 0.0
+        for t in ts:
+            fee = float(t.commission or 0) + float(t.stamp_tax or 0) + float(t.transfer_fee or 0)
+            if t.trade_type == 'BUY':
+                pos_qty += t.quantity
+                cyc_buy_amt += float(t.amount)
+                cyc_fee += fee
+            elif t.trade_type == 'SELL':
+                cyc_sell_amt += float(t.amount)
+                cyc_fee += fee
+                pos_qty -= t.quantity
+                if pos_qty <= 0:
+                    realized = cyc_sell_amt - cyc_buy_amt - cyc_fee + cyc_dividend
+                    increments[t.trade_date] = increments.get(t.trade_date, 0.0) + realized
+                    pos_qty = 0
+                    cyc_buy_amt = 0.0
+                    cyc_sell_amt = 0.0
+                    cyc_fee = 0.0
+                    cyc_dividend = 0.0
+            else:
+                # DIVIDEND 等非买卖记录：金额不参与买卖（与 _calc_closed_for_symbol
+                # 一致，分红仅统计 t.dividend 字段），手续费计入当前周期
+                cyc_fee += fee
+    return increments
+
+
 def _rebuild_daily_data(db: Session) -> list[str]:
     """全量重建每日持仓明细和资产汇总实体表
 
@@ -410,14 +528,34 @@ def _rebuild_daily_data(db: Session) -> list[str]:
         db.commit()
         return []
 
-    trade_dates = stock_daily_crud.get_trade_dates(db)
-    trade_dates.sort()
-
     symbols = set(t.symbol for t in all_trades)
-    all_dailies = stock_daily_crud.get_batch(db, list(symbols))
+    if not symbols:
+        return []
+    symbol_list = list(symbols)
+
+    # 交易日：股票日线 + 持仓 ETF 的 board_daily 日期并集
+    trade_dates = set(stock_daily_crud.get_trade_dates(db))
+    etf_codes = _get_etf_codes(db, symbol_list)
+    if etf_codes:
+        etf_date_rows = db.query(models.BoardDaily.trade_date).filter(
+            models.BoardDaily.code.in_(etf_codes)
+        ).all()
+        trade_dates.update(r[0] for r in etf_date_rows)
+    trade_dates = sorted(trade_dates)
+
+    # 收盘价：stock_daily 优先，ETF 缺失日期用 board_daily 补齐
+    all_dailies = stock_daily_crud.get_batch(db, symbol_list)
     symbol_dailies: dict[str, dict] = {}
     for d in all_dailies:
         symbol_dailies.setdefault(d.symbol, {})[d.trade_date] = d.close
+    if etf_codes:
+        etf_dailies = db.query(
+            models.BoardDaily.code,
+            models.BoardDaily.trade_date,
+            models.BoardDaily.close,
+        ).filter(models.BoardDaily.code.in_(etf_codes)).all()
+        for code, td, close in etf_dailies:
+            symbol_dailies.setdefault(code, {}).setdefault(td, close)
 
     # 按 symbol + date 预计算每日手续费，用于准确的 daily_pnl
     fee_by_symbol_date: dict[str, dict] = {}
@@ -468,6 +606,8 @@ def _rebuild_daily_data(db: Session) -> list[str]:
     summary_items = []
     prev_mv = 0.0
     cumulative_pnl = 0.0
+    realized_increment_by_date = _calc_realized_pnl_increments(all_trades)
+    running_realized = 0.0
 
     for d in trade_dates:
         day_symbols = [s for s in symbols if symbol_day_details[s].get(d)]
@@ -519,6 +659,7 @@ def _rebuild_daily_data(db: Session) -> list[str]:
 
         daily_pnl = today_mv - prev_mv - today_buy + today_sell - day_fee
         cumulative_pnl += daily_pnl
+        running_realized += realized_increment_by_date.get(d, 0.0)
         prev_mv = today_mv
 
         summary_items.append({
@@ -527,7 +668,7 @@ def _rebuild_daily_data(db: Session) -> list[str]:
             'total_market_value': round(today_mv, 4),
             'daily_pnl': round(daily_pnl, 4),
             'cumulative_pnl': round(cumulative_pnl, 4),
-            'realized_pnl': 0,
+            'realized_pnl': round(running_realized, 4),
             'unrealized_pnl': round(total_unrealized, 4),
         })
 
@@ -598,7 +739,7 @@ def create_day_trade(
     obj_in: schemas.PortfolioDayTradeCreate,
     db: Session = Depends(get_db),
 ):
-    """录入做T交易：同一天同股票同股数的一买一卖，fee=0"""
+    """录入做T交易：同一天同股票同股数的一买一卖"""
     if obj_in.buy_price <= 0 or obj_in.sell_price <= 0:
         return {'code': 400, 'message': '买入价和卖出价必须大于0'}
     if obj_in.quantity <= 0 or obj_in.quantity % 100 != 0:
@@ -618,6 +759,13 @@ def create_day_trade(
     sell_amount = round(obj_in.sell_price * quantity, 4)
     remark = '[做T]'
 
+    config = _get_config(db)
+    commission_rate = float(config.commission_rate)
+    stamp_tax_rate = float(config.stamp_tax_rate)
+    transfer_rate = float(config.transfer_rate)
+    buy_fees = _calc_trade_fees('BUY', buy_amount, commission_rate, stamp_tax_rate, transfer_rate)
+    sell_fees = _calc_trade_fees('SELL', sell_amount, commission_rate, stamp_tax_rate, transfer_rate)
+
     buy_trade = models.PortfolioTrade(
         symbol=obj_in.symbol,
         name=obj_in.name,
@@ -626,9 +774,9 @@ def create_day_trade(
         price=obj_in.buy_price,
         quantity=quantity,
         amount=buy_amount,
-        stamp_tax=0,
-        transfer_fee=0,
-        commission=0,
+        stamp_tax=buy_fees['stamp_tax'],
+        transfer_fee=buy_fees['transfer_fee'],
+        commission=buy_fees['commission'],
         dividend=0,
         remark=remark,
     )
@@ -640,9 +788,9 @@ def create_day_trade(
         price=obj_in.sell_price,
         quantity=quantity,
         amount=sell_amount,
-        stamp_tax=0,
-        transfer_fee=0,
-        commission=0,
+        stamp_tax=sell_fees['stamp_tax'],
+        transfer_fee=sell_fees['transfer_fee'],
+        commission=sell_fees['commission'],
         dividend=0,
         remark=remark,
     )

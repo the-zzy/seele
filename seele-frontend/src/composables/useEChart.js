@@ -5,6 +5,17 @@ export function useEChart () {
   const chartRef = shallowRef(null)
   const instance = shallowRef(null)
   let resizeObserver = null
+  let resizeRafId = null
+
+  function scheduleResize () {
+    // 用 rAF 把 resize 移出 ResizeObserver 通知帧，避免同步重排触发
+    // "ResizeObserver loop completed with undelivered notifications"
+    if (resizeRafId != null) return
+    resizeRafId = requestAnimationFrame(() => {
+      resizeRafId = null
+      instance.value?.resize()
+    })
+  }
 
   function init (option) {
     dispose()
@@ -14,9 +25,7 @@ export function useEChart () {
 
     // ResizeObserver 自动监听容器尺寸变化，解决 flex 布局未稳定时的渲染问题
     if (window.ResizeObserver) {
-      resizeObserver = new ResizeObserver(() => {
-        instance.value?.resize()
-      })
+      resizeObserver = new ResizeObserver(scheduleResize)
       resizeObserver.observe(chartRef.value)
     }
 
@@ -24,6 +33,10 @@ export function useEChart () {
   }
 
   function dispose () {
+    if (resizeRafId != null) {
+      cancelAnimationFrame(resizeRafId)
+      resizeRafId = null
+    }
     if (resizeObserver) {
       resizeObserver.disconnect()
       resizeObserver = null
@@ -35,7 +48,7 @@ export function useEChart () {
   }
 
   function resize () {
-    instance.value?.resize()
+    scheduleResize()
   }
 
   onMounted(() => {

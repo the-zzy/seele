@@ -4,6 +4,7 @@ __pycache__/
 *.so
 
 .env
+.env.bak*
 .env.local
 
 .venv/

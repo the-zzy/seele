@@ -6,4 +6,5 @@ node_modules/
 miyoushe_images/
 seele_dump_*.sql
 deploy/changelog/
+release/
 UPGRADE.md

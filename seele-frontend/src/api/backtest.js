@@ -77,6 +77,16 @@ export const backtestApi = {
   },
 
   /**
+   * 停止当前回测正在执行的后台任务
+   */
+  cancel (runId) {
+    return request({
+      url: `/backtest/${runId}/cancel`,
+      method: 'post'
+    })
+  },
+
+  /**
    * 查询自动运行任务状态
    */
   getTaskStatus (taskId) {
@@ -170,6 +180,77 @@ export const backtestApi = {
       url: '/backtest/batch-delete',
       method: 'post',
       data: runIds ? { run_ids: runIds } : {}
+    })
+  },
+
+  /**
+   * 获取提示词分段列表
+   */
+  getPromptSegments () {
+    return request({
+      url: '/backtest/prompt',
+      method: 'get'
+    })
+  },
+
+  /**
+   * 保存提示词分段（仅可编辑分段生效）
+   * @param {Array<{segment_key: string, content: string}>} segments
+   * @param {string} [note] - 版本备注
+   */
+  savePromptSegments (segments, note = '') {
+    return request({
+      url: '/backtest/prompt',
+      method: 'put',
+      data: { segments, note: note || undefined }
+    })
+  },
+
+  /**
+   * AI 润色提示词分段
+   * @param {Array<{segment_key: string, content: string}>} segments
+   * @param {string} [focus] - 润色重点
+   */
+  polishPromptSegments (segments, focus = '') {
+    return request({
+      url: '/backtest/prompt/polish',
+      method: 'post',
+      timeout: 200000,
+      data: { segments, focus: focus || undefined }
+    })
+  },
+
+  /**
+   * 提示词历史版本列表
+   */
+  getPromptVersions () {
+    return request({
+      url: '/backtest/prompt/versions',
+      method: 'get'
+    })
+  },
+
+  /**
+   * 获取指定历史版本的分段快照
+   * @param {number} version
+   */
+  getPromptVersion (version) {
+    return request({
+      url: `/backtest/prompt/versions/${version}`,
+      method: 'get'
+    })
+  },
+
+  /**
+   * 回滚到指定历史版本
+   * @param {number} version
+   * @param {string} [note] - 回滚后的版本备注
+   */
+  restorePromptVersion (version, note = '') {
+    return request({
+      url: '/backtest/prompt/restore',
+      method: 'post',
+      data: { version, note: note || undefined }
     })
   }
 }

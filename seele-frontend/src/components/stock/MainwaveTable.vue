@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFixedRows } from '@/composables/useFixedRows'
 import MobileCardList from '@/components/common/MobileCardList.vue'
@@ -21,6 +22,27 @@ const emit = defineEmits(['sort', 'row-dblclick'])
 const { isMobile } = useViewport()
 
 const paddedList = useFixedRows(() => props.list)
+
+const expandedCards = ref(new Set())
+
+function cardKey (item) {
+  return item.id ?? item.symbol ?? item.name
+}
+
+function isExpanded (item) {
+  return expandedCards.value.has(cardKey(item))
+}
+
+function toggleExpand (item) {
+  const key = cardKey(item)
+  const next = new Set(expandedCards.value)
+  if (next.has(key)) {
+    next.delete(key)
+  } else {
+    next.add(key)
+  }
+  expandedCards.value = next
+}
 
 const columns = [
   { key: 'symbol', label: '代码', align: 'left' },
@@ -142,17 +164,24 @@ function getChgClass (val) {
       @click-item="onClick"
     >
       <template #default="{ item }">
-        <div class="stock-card">
+        <div class="stock-card" :class="{ expanded: isExpanded(item) }">
           <div class="card-header">
-            <span class="card-code">{{ extractCodeNum(item.symbol) }}</span>
+            <span v-if="isExpanded(item)" class="card-code">{{ extractCodeNum(item.symbol) }}</span>
             <span class="card-name">{{ item.name }}</span>
             <span
               class="score-tag"
               :class="getScoreClass(item.score)"
               :title="getScoreTooltip(item)"
             >{{ getScoreLabel(item.score) }}</span>
+            <button
+              class="card-expand"
+              :aria-label="isExpanded(item) ? '收起详情' : '展开详情'"
+              @click.stop="toggleExpand(item)"
+            >
+              <span class="chevron" :class="{ open: isExpanded(item) }">▾</span>
+            </button>
           </div>
-          <div class="card-fields">
+          <div v-show="isExpanded(item)" class="card-fields">
             <div class="card-field">
               <span class="field-label">收盘</span>
               <span class="field-value" :class="getPriceClass(item.pctChg)">{{ formatNumber(item.close) }}</span>
@@ -348,6 +377,16 @@ function getChgClass (val) {
 }
 
 .stock-card {
+  &.expanded .card-header {
+    transition: margin-bottom 0.2s, padding-bottom 0.2s, border-color 0.2s;
+  }
+
+  &:not(.expanded) .card-header {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
   .card-header {
     display: flex;
     align-items: center;
@@ -397,5 +436,35 @@ function getChgClass (val) {
     font-size: 13px;
     color: var(--text-primary);
   }
+}
+
+.card-expand {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+
+  &:active {
+    background: var(--bg-tertiary);
+  }
+}
+
+.chevron {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.chevron.open {
+  transform: rotate(180deg);
 }
 </style>

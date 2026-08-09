@@ -1,9 +1,9 @@
 {
   "name": "seele-frontend",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
-    "preserve": "node scripts/kill-port.js 8000",
+    "preserve": "node scripts/sync-version.js && node scripts/kill-port.js 8000",
     "prebuild": "node scripts/sync-version.js",
     "serve": "vue-cli-service serve --port 8000",
     "build": "vue-cli-service build",

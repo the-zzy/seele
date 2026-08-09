@@ -136,4 +136,10 @@ function fmt (v) {
 .sell-row {
   background: rgba(59, 130, 246, 0.04);
 }
+
+@media (max-width: 480px) {
+  .stock-table {
+    min-width: 520px;
+  }
+}
 </style>

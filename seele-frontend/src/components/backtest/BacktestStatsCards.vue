@@ -113,4 +113,14 @@ function pnlClass (v) {
   margin-left: 6px;
   opacity: 0.9;
 }
+
+@media (max-width: 420px) {
+  .stat-card {
+    padding: 8px 10px;
+  }
+
+  .stat-value {
+    font-size: 16px;
+  }
+}
 </style>

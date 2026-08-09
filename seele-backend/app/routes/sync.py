@@ -149,7 +149,7 @@ def _finish_task(task_id: str, result: Optional[dict] = None, error: Optional[st
             _task_registry[task_id]["error"] = error
 
 
-TASK_TIMEOUT_MINUTES = 30
+TASK_TIMEOUT_MINUTES = 120
 
 
 def _cleanup_timeout_tasks():
@@ -207,25 +207,33 @@ def _test_baostock() -> bool:
         return cached[0]
 
     def _do_login():
+        old = socket.getdefaulttimeout()
+        socket.setdefaulttimeout(15)
         try:
-            lg = bs.login()
-            ok = lg.error_code == '0'
-            if ok:
-                bs.logout()
-            return ok
-        except Exception as exc:
-            logger.warning('[SYNC] Baostock test failed: %s', exc)
-            return False
+            try:
+                lg = bs.login()
+                ok = lg.error_code == '0'
+                if ok:
+                    bs.logout()
+                return ok
+            except Exception as exc:
+                logger.warning('[SYNC] Baostock test failed: %s', exc)
+                return False
+        finally:
+            socket.setdefaulttimeout(old)
+
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-            future = executor.submit(_do_login)
-            ok = future.result(timeout=10)
+        future = executor.submit(_do_login)
+        ok = future.result(timeout=10)
     except concurrent.futures.TimeoutError:
         logger.warning('[SYNC] Baostock test timeout (10s)')
         ok = False
     except Exception as exc:
         logger.warning('[SYNC] Baostock test failed: %s', exc)
         ok = False
+    finally:
+        executor.shutdown(wait=False)
     _source_test_cache['baostock'] = (ok, now)
     return ok
 
@@ -237,20 +245,33 @@ def _test_akshare() -> bool:
     if cached and now - cached[1] < _SOURCE_TEST_CACHE_TTL:
         return cached[0]
 
-    try:
+    def _do_fetch():
         import akshare as ak
         today = datetime.now().strftime('%Y%m%d')
         old_timeout = socket.getdefaulttimeout()
-        socket.setdefaulttimeout(10)
+        socket.setdefaulttimeout(15)
         try:
             with akshare_lock:
                 df = ak.stock_zh_a_daily(symbol='sz000001', start_date=today, end_date=today, adjust='qfq')
+            return df is not None and not df.empty
+        except Exception as exc:
+            logger.warning('[SYNC] AkShare test failed: %s', exc)
+            return False
         finally:
             socket.setdefaulttimeout(old_timeout)
-        ok = df is not None and not df.empty
+
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    try:
+        future = executor.submit(_do_fetch)
+        ok = future.result(timeout=10)
+    except concurrent.futures.TimeoutError:
+        logger.warning('[SYNC] AkShare test timeout (10s)')
+        ok = False
     except Exception as exc:
         logger.warning('[SYNC] AkShare test failed: %s', exc)
         ok = False
+    finally:
+        executor.shutdown(wait=False)
     _source_test_cache['akshare'] = (ok, now)
     return ok
 
@@ -293,41 +314,43 @@ def _sync_daily_bulk(trade_date: str, source: str = 'akshare', task_id: str | No
         )[0]
         # 过滤北交所（baostock/akshare 数据源均不支持）
         all_stocks = [s for s in all_stocks if s.market != '北交所']
+
+        formatted = trade_date.replace("-", "")
+        trade_date_obj = datetime.strptime(formatted, "%Y%m%d").date()
+
+        # 查询当日停牌股，与 get_detailed_status 口径一致
+        suspended_symbols = db.query(models.StockSuspension.symbol).filter(
+            models.StockSuspension.suspend_date <= trade_date_obj,
+            or_(
+                models.StockSuspension.resume_date.is_(None),
+                models.StockSuspension.resume_date > trade_date_obj,
+            ),
+        ).all()
+        suspended_set = set(s[0] for s in suspended_symbols)
+
+        # 兼容 list_date 为字符串的情况（某些驱动返回 str 而非 date）
+        def _as_date(val):
+            if isinstance(val, date):
+                return val
+            if isinstance(val, str):
+                for fmt in ('%Y-%m-%d', '%Y%m%d'):
+                    try:
+                        return datetime.strptime(val, fmt).date()
+                    except ValueError:
+                        continue
+            return None
+
+        # 始终过滤退市、未上市、停牌、ST，避免对无效代码发起网络请求导致超时
+        all_stocks = [
+            s for s in all_stocks
+            if _as_date(s.list_date) is not None
+            and _as_date(s.list_date) <= trade_date_obj
+            and '退' not in s.name
+            and 'ST' not in s.name
+            and s.symbol not in suspended_set
+        ]
+
         if only_missing:
-            formatted = trade_date.replace("-", "")
-            trade_date_obj = datetime.strptime(formatted, "%Y%m%d").date()
-
-            # 查询当日停牌股，与 get_detailed_status 口径一致
-            suspended_symbols = db.query(models.StockSuspension.symbol).filter(
-                models.StockSuspension.suspend_date <= trade_date_obj,
-                or_(
-                    models.StockSuspension.resume_date.is_(None),
-                    models.StockSuspension.resume_date > trade_date_obj,
-                ),
-            ).all()
-            suspended_set = set(s[0] for s in suspended_symbols)
-
-            # 过滤退市、未上市、停牌
-            # 兼容 list_date 为字符串的情况（某些驱动返回 str 而非 date）
-            def _as_date(val):
-                if isinstance(val, date):
-                    return val
-                if isinstance(val, str):
-                    for fmt in ('%Y-%m-%d', '%Y%m%d'):
-                        try:
-                            return datetime.strptime(val, fmt).date()
-                        except ValueError:
-                            continue
-                return None
-
-            all_stocks = [
-                s for s in all_stocks
-                if _as_date(s.list_date) is not None
-                and _as_date(s.list_date) <= trade_date_obj
-                and '退' not in s.name
-                and s.symbol not in suspended_set
-            ]
-
             # 查询已有数据（join stock_basic 并做同样过滤）
             existing_rows = db.query(models.StockDaily.symbol).join(
                 models.StockBasic, models.StockDaily.symbol == models.StockBasic.symbol
@@ -337,6 +360,7 @@ def _sync_daily_bulk(trade_date: str, source: str = 'akshare', task_id: str | No
                 models.StockBasic.list_date.isnot(None),
                 models.StockBasic.list_date <= trade_date_obj,
                 ~models.StockBasic.name.like('%退%'),
+                ~models.StockBasic.name.like('%ST%'),
             ).all()
             existing = set(row[0] for row in existing_rows)
             if suspended_set:
@@ -349,6 +373,17 @@ def _sync_daily_bulk(trade_date: str, source: str = 'akshare', task_id: str | No
     if source not in ('akshare', 'baostock'):
         raise ValueError(f"Unknown source: {source}")
 
+    settings = get_settings()
+    if source == 'akshare':
+        chunk_size = getattr(settings, 'akshare_chunk_size', None) or 200
+    else:
+        chunk_size = getattr(settings, 'baostock_chunk_size', None) or 80
+    chunk_threads = getattr(settings, 'baostock_chunk_threads', None) or 5
+    per_request_timeout = getattr(settings, 'baostock_per_request_timeout', None) or 8.0
+    retry_timeout = getattr(settings, 'baostock_retry_timeout', None) or 12.0
+    retry_attempts = getattr(settings, 'baostock_retry_attempts', None) or 1
+    request_delay = getattr(settings, 'baostock_request_delay', None) or 0.15
+    progress_step = 5
     _skipped: List[str] = []
     _failed: List[dict] = []
     _results: List[dict] = []
@@ -390,7 +425,7 @@ def _sync_daily_bulk(trade_date: str, source: str = 'akshare', task_id: str | No
         payload = {"current": current, "total": _total_stocks, "status": status}
         if extra:
             payload.update(extra)
-        if task_id and current % 10 == 0:
+        if task_id and current % progress_step == 0:
             _update_task_progress(task_id, current, _total_stocks)
         if on_progress:
             on_progress(current, _total_stocks, status)
@@ -467,10 +502,12 @@ def _sync_daily_bulk(trade_date: str, source: str = 'akshare', task_id: str | No
             workers = min(cpu_count, 4)
 
         symbol_list = [s.symbol for s in all_stocks]
-        chunk_size = 25
         chunks = [symbol_list[i:i + chunk_size] for i in range(0, len(symbol_list), chunk_size)]
         workers = min(workers, len(chunks))
-        chunk_timeout = 60
+        if source == 'baostock':
+            chunk_timeout = max(60, chunk_size * (per_request_timeout + request_delay) * 2)
+        else:
+            chunk_timeout = max(60, chunk_size * 20 + 30)
 
         def _consume_batch(records, skipped, failed):
             with _lock:
@@ -583,13 +620,32 @@ def _sync_daily_bulk(trade_date: str, source: str = 'akshare', task_id: str | No
         # ----- 主数据源拉取 -----
         if workers == 1:
             # 单进程直接顺序执行，避免 ProcessPoolExecutor 在 Windows 上的 fork 开销和僵尸进程风险
-            fetch_fn = _fetch_baostock_chunk if source == 'baostock' else _fetch_akshare_batch
             for chunk in chunks:
                 try:
                     if source == 'baostock':
-                        records, skipped, failed = fetch_fn(chunk, trade_date)
+                        records, skipped, failed = _fetch_baostock_chunk(
+                            chunk, trade_date,
+                            chunk_threads=chunk_threads,
+                            per_request_timeout=per_request_timeout,
+                            retry_timeout=retry_timeout,
+                            retry_attempts=retry_attempts,
+                            request_delay=request_delay,
+                        )
+                        # chunk 级兜底：整批全失败时直接用 akshare 重试
+                        if len(failed) == len(chunk) and len(chunk) > 0:
+                            logger.info(
+                                '[SYNC_DAILY_BULK] baostock chunk 全部失败，akshare chunk 兜底 %s~%s',
+                                chunk[0], chunk[-1]
+                            )
+                            try:
+                                records, skipped, failed = _fetch_akshare_batch(chunk, trade_date, preclose_map)
+                            except Exception as exc:
+                                logger.warning(
+                                    '[SYNC_DAILY_BULK] akshare chunk 兜底失败 %s~%s: %s',
+                                    chunk[0], chunk[-1], exc
+                                )
                     else:
-                        records, skipped, failed = fetch_fn(chunk, trade_date, preclose_map)
+                        records, skipped, failed = _fetch_akshare_batch(chunk, trade_date, preclose_map)
                     _consume_batch(records, skipped, failed)
                 except Exception as exc:
                     logger.error(
@@ -657,58 +713,74 @@ def _sync_daily_bulk(trade_date: str, source: str = 'akshare', task_id: str | No
         }
 
 
-def _run_sync_bg(task_id: str, trade_date: str, log_id: int, only_missing: bool = False) -> None:
-    """后台执行同步任务（仅使用 baostock）"""
-    db = SessionLocal()
-    try:
-        source = 'baostock'
-        if not _test_baostock():
-            raise RuntimeError('Baostock 探测不可用，已按配置禁止回退 AkShare')
-        result = _sync_daily_bulk(trade_date, source=source, task_id=task_id, only_missing=only_missing)
-        upserted = result.get('upserted', 0)
-        failed = result.get('failed', 0)
-        skipped = result.get('skipped', 0)
-        total = result.get('total_stocks', 0)
+def _run_sync_daily_core(
+    db: Session,
+    log_id: int,
+    trade_date: str,
+    only_missing: bool = False,
+    rebuild_portfolio: bool = True,
+    task_id: str | None = None,
+) -> dict:
+    """日线同步核心逻辑（手动按钮与定时任务共用）"""
+    source = 'akshare'
+    if not _test_akshare():
+        if _test_baostock():
+            source = 'baostock'
+            logger.warning('[SYNC_DAILY] AkShare 不可用，自动切换为 Baostock')
+        else:
+            raise RuntimeError('AkShare 和 Baostock 均不可用')
 
-        # 如果全部失败且没有任何写入或跳过，标记为 failed
-        status = 'failed' if (upserted == 0 and skipped == 0 and failed > 0) else 'success'
+    result = _sync_daily_bulk(trade_date, source=source, only_missing=only_missing, task_id=task_id)
+    upserted = result.get('upserted', 0)
+    failed = result.get('failed', 0)
+    skipped = result.get('skipped', 0)
+    total = result.get('total_stocks', 0)
 
-        # 日线同步成功后自动预计算市场情绪
-        if status == 'success':
-            try:
-                from app.routes.market_sentiment import _persist_market_sentiment
-                trade_date_obj = datetime.strptime(trade_date, '%Y%m%d').date()
-                _persist_market_sentiment(db, trade_date_obj)
-                logger.info('[SYNC_DAILY_BG] 市场情绪预计算完成: %s', trade_date)
-            except Exception as exc:
-                logger.warning('[SYNC_DAILY_BG] 市场情绪预计算失败: %s', exc)
+    status = 'failed' if (upserted == 0 and skipped == 0 and failed > 0) else 'success'
 
-            # 日线同步成功后自动重建 portfolio 资产数据（修复历史日线补齐后资产趋势断层）
+    if status == 'success':
+        try:
+            from app.routes.market_sentiment import _persist_market_sentiment
+            trade_date_obj = datetime.strptime(trade_date, '%Y%m%d').date()
+            _persist_market_sentiment(db, trade_date_obj)
+            logger.info('[SYNC_DAILY] 市场情绪预计算完成: %s', trade_date)
+        except Exception as exc:
+            logger.warning('[SYNC_DAILY] 市场情绪预计算失败: %s', exc)
+
+        if rebuild_portfolio:
             try:
                 from app.routes.portfolio import _rebuild_daily_data
                 db_portfolio = SessionLocal()
                 missing = _rebuild_daily_data(db_portfolio)
                 if missing:
-                    logger.warning('[SYNC_DAILY_BG] portfolio 重建发现缺失日线: %s', missing[:5])
+                    logger.warning('[SYNC_DAILY] portfolio 重建发现缺失日线: %s', missing[:5])
                 else:
                     db_portfolio.commit()
-                    logger.info('[SYNC_DAILY_BG] portfolio 资产数据重建完成')
+                    logger.info('[SYNC_DAILY] portfolio 资产数据重建完成')
             except Exception as exc:
-                logger.warning('[SYNC_DAILY_BG] portfolio 重建失败: %s', exc)
+                logger.warning('[SYNC_DAILY] portfolio 重建失败: %s', exc)
             finally:
                 db_portfolio.close()
 
+    crud.sync_job_log_crud.finish(
+        db, log_id, status,
+        success_count=upserted,
+        failed_count=failed,
+        skipped_count=skipped,
+        total_count=total,
+        trade_date=trade_date,
+        extra_info=f'source={source}, only_missing={only_missing}, rebuild_portfolio={rebuild_portfolio}',
+    )
+    db.commit()
+    return result
+
+
+def _run_sync_bg(task_id: str, trade_date: str, log_id: int, only_missing: bool = False) -> None:
+    """后台执行同步任务（手动触发入口）"""
+    db = SessionLocal()
+    try:
+        result = _run_sync_daily_core(db, log_id, trade_date, only_missing=only_missing, rebuild_portfolio=True, task_id=task_id)
         _finish_task(task_id, result=result)
-        crud.sync_job_log_crud.finish(
-            db, log_id, status,
-            success_count=upserted,
-            failed_count=failed,
-            skipped_count=skipped,
-            total_count=total,
-            trade_date=trade_date,
-            extra_info=result.get('summary', ''),
-        )
-        db.commit()
     except Exception as exc:
         logger.error('[SYNC_DAILY_BG] 任务异常: %s', exc)
         logger.error(traceback.format_exc())
@@ -1383,9 +1455,12 @@ def _sync_financial_for_symbol(symbol: str, name: str) -> Optional[dict]:
         }
 
     try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+        executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        try:
             future = executor.submit(_fetch)
             return future.result(timeout=10)
+        finally:
+            executor.shutdown(wait=False)
     except concurrent.futures.TimeoutError:
         logger.warning('[SYNC_FINANCIAL] 获取 %s 财务数据超时', symbol)
         return None
@@ -1458,13 +1533,18 @@ def _sync_financial_bulk(
 
     _push_progress(0, "running", {"message": "开始同步财务指标"})
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=get_settings().sync_max_workers) as executor:
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=get_settings().sync_max_workers)
+    try:
         futures = [executor.submit(_process_stock, stock) for stock in all_stocks]
         for future in concurrent.futures.as_completed(futures):
             try:
-                future.result()
+                future.result(timeout=30)
+            except concurrent.futures.TimeoutError:
+                logger.error('[SYNC_FINANCIAL] 单只股票处理超时(30s)')
             except Exception as exc:
                 logger.error('处理股票异常: %s', exc)
+    finally:
+        executor.shutdown(wait=False)
 
     # 批量写入
     db_write = SessionLocal()
@@ -2586,7 +2666,8 @@ def _sync_board_daily_em(
                     _update_task_progress(task_id, current, len(boards))
 
     workers = 4
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=workers)
+    try:
         futures = [executor.submit(_process_board, b) for b in boards]
         for future in concurrent.futures.as_completed(futures):
             try:
@@ -2595,6 +2676,8 @@ def _sync_board_daily_em(
                 logger.error('[SYNC_BOARD_DAILY] 单板块处理超时(60s)')
             except Exception as exc:
                 logger.error('[SYNC_BOARD_DAILY] 处理板块异常: %s', exc)
+    finally:
+        executor.shutdown(wait=False)
 
     # 写入剩余数据
     with _lock:
@@ -2630,12 +2713,14 @@ def _sync_etf_daily_em(
         db.close()
 
     if not etfs:
-        return {'total_etfs': 0, 'success': 0, 'failed': 0, 'records': 0}
+        return {'total_etfs': 0, 'success': 0, 'failed': 0, 'records': 0,
+                'skipped_empty': 0, 'skipped_symbols': []}
 
     _counter = [0]
     _success = [0]
     _failed = [0]
     _records_total = [0]
+    _skipped_etfs: List[str] = []
     _lock = threading.Lock()
     _results: List[dict] = []
 
@@ -2646,6 +2731,7 @@ def _sync_etf_daily_em(
             if df is None or df.empty:
                 with _lock:
                     _success[0] += 1
+                    _skipped_etfs.append(f'{etf.code} {etf.name}')
                 return
 
             records = []
@@ -2699,7 +2785,8 @@ def _sync_etf_daily_em(
                     _update_task_progress(task_id, current, len(etfs))
 
     workers = 4
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=workers)
+    try:
         futures = [executor.submit(_process_etf, e) for e in etfs]
         for future in concurrent.futures.as_completed(futures):
             try:
@@ -2708,6 +2795,8 @@ def _sync_etf_daily_em(
                 logger.error('[SYNC_ETF_DAILY] 单ETF处理超时(30s)')
             except Exception as exc:
                 logger.error('[SYNC_ETF_DAILY] 处理ETF异常: %s', exc)
+    finally:
+        executor.shutdown(wait=False)
 
     with _lock:
         if _results:
@@ -2724,6 +2813,8 @@ def _sync_etf_daily_em(
         'success': _success[0],
         'failed': _failed[0],
         'records': _records_total[0],
+        'skipped_empty': len(_skipped_etfs),
+        'skipped_symbols': _skipped_etfs[:50],
     }
 
 
@@ -2795,7 +2886,8 @@ def _sync_board_constituent_em(task_id: str | None = None) -> dict:
                 _update_task_progress(task_id, current, len(boards))
 
     workers = 2  # 东方财富源限流较严，用较少线程
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=workers)
+    try:
         futures = [executor.submit(_process_board, b) for b in boards]
         for future in concurrent.futures.as_completed(futures):
             try:
@@ -2804,6 +2896,8 @@ def _sync_board_constituent_em(task_id: str | None = None) -> dict:
                 logger.error('[SYNC_CONSTITUENT] 单板块处理超时(30s)')
             except Exception as exc:
                 logger.error('[SYNC_CONSTITUENT] 处理板块异常: %s', exc)
+    finally:
+        executor.shutdown(wait=False)
 
     # EM 接口自带成分股数据，无需兜底
     return {
@@ -3522,13 +3616,18 @@ def _sync_history_full_bulk(
     _update_task_progress(task_id, 0, _total)
 
     workers = get_settings().sync_max_workers
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=workers)
+    try:
         futures = [executor.submit(_process_stock, s) for s in all_stocks]
         for future in concurrent.futures.as_completed(futures):
             try:
-                future.result()
+                future.result(timeout=60)
+            except concurrent.futures.TimeoutError:
+                logger.error('[SYNC_HISTORY_FULL] 单只股票处理超时(60s)')
             except Exception as exc:
                 logger.error('[SYNC_HISTORY_FULL] 处理异常: %s', exc)
+    finally:
+        executor.shutdown(wait=False)
 
     _flush_buffer()
 

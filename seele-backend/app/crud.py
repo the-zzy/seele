@@ -2374,7 +2374,72 @@ class BacktestDecisionLogCRUD:
         return list_data, total
 
 
+class BacktestPromptSegmentCRUD:
+    """回测提示词分段 CRUD"""
+
+    def list_active(self, db: Session) -> List[models.BacktestPromptSegment]:
+        return (
+            db.query(models.BacktestPromptSegment)
+            .filter(models.BacktestPromptSegment.is_active == 1)
+            .order_by(
+                models.BacktestPromptSegment.sort_order.asc(),
+                models.BacktestPromptSegment.id.asc(),
+            )
+            .all()
+        )
+
+    def get_by_key(self, db: Session, segment_key: str) -> Optional[models.BacktestPromptSegment]:
+        return (
+            db.query(models.BacktestPromptSegment)
+            .filter(models.BacktestPromptSegment.segment_key == segment_key)
+            .first()
+        )
+
+    def update_content(self, db: Session, segment_key: str, content: str) -> Optional[models.BacktestPromptSegment]:
+        db_obj = self.get_by_key(db, segment_key)
+        if not db_obj:
+            return None
+        if not db_obj.editable:
+            raise ValueError(f'分段 {segment_key} 受保护，不允许修改')
+        db_obj.content = content
+        db.add(db_obj)
+        return db_obj
+
+
+class BacktestPromptVersionCRUD:
+    """回测提示词版本快照 CRUD"""
+
+    def list_all(self, db: Session) -> List[models.BacktestPromptVersion]:
+        return (
+            db.query(models.BacktestPromptVersion)
+            .order_by(models.BacktestPromptVersion.version.desc())
+            .all()
+        )
+
+    def get_by_version(self, db: Session, version: int) -> Optional[models.BacktestPromptVersion]:
+        return (
+            db.query(models.BacktestPromptVersion)
+            .filter(models.BacktestPromptVersion.version == version)
+            .first()
+        )
+
+    def max_version(self, db: Session) -> int:
+        row = db.query(func.max(models.BacktestPromptVersion.version)).scalar()
+        return int(row) if row else 0
+
+    def create(self, db: Session, version: int, note: Optional[str], segments_json: str) -> models.BacktestPromptVersion:
+        db_obj = models.BacktestPromptVersion(
+            version=version,
+            note=note,
+            segments_json=segments_json,
+        )
+        db.add(db_obj)
+        return db_obj
+
+
 backtest_run_crud = BacktestRunCRUD()
 backtest_trade_crud = BacktestTradeCRUD()
 backtest_snapshot_crud = BacktestDailySnapshotCRUD()
 backtest_decision_log_crud = BacktestDecisionLogCRUD()
+backtest_prompt_segment_crud = BacktestPromptSegmentCRUD()
+backtest_prompt_version_crud = BacktestPromptVersionCRUD()

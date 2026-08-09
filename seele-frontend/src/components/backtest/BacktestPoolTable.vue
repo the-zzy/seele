@@ -101,4 +101,10 @@ function fmt (v) {
   color: var(--text-muted);
   font-size: 13px;
 }
+
+@media (max-width: 480px) {
+  .stock-table {
+    min-width: 480px;
+  }
+}
 </style>

@@ -220,6 +220,9 @@ onMounted(async () => {
   overflow: hidden;
 
   @media (max-width: 768px) {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
     padding: 4px 16px 12px;
   }
 }
