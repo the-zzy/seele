@@ -9,6 +9,7 @@ FastAPI 路由注册、数据库引擎创建等副作用。
 
 import logging
 import socket
+import threading
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +109,11 @@ def _fetch_baostock_chunk(
     skipped = []
     failed = []
 
+    # baostock 客户端内部使用全局单例 socket（context.default_socket）收发数据且无锁，
+    # 多线程并发 query_history_k_data_plus 会串数据（实测可复现：A 股查询收到 B 股行情），
+    # 因此本 chunk 内所有查询必须串行化，并对返回 code 做一致性校验。
+    _query_lock = threading.Lock()
+
     def _login(timeout: float = 10.0) -> tuple[bool, str]:
         old = socket.getdefaulttimeout()
         socket.setdefaulttimeout(timeout)
@@ -133,26 +139,31 @@ def _fetch_baostock_chunk(
             prefix = 'bj'
         code = f'{prefix}.{symbol}'
 
-        rs = bs.query_history_k_data_plus(
-            code,
-            'date,code,open,high,low,close,preclose,volume,amount,turn,pctChg',
-            start_date=date_fmt, end_date=date_fmt,
-            frequency='d', adjustflag='2',
-        )
-        if rs.error_code != '0':
-            return None, None, {'symbol': symbol, 'reason': rs.error_msg}
+        # 串行执行查询与读取：全局单例 socket 并发会串数据（张冠李戴）
+        with _query_lock:
+            rs = bs.query_history_k_data_plus(
+                code,
+                'date,code,open,high,low,close,preclose,volume,amount,turn,pctChg',
+                start_date=date_fmt, end_date=date_fmt,
+                frequency='d', adjustflag='2',
+            )
+            if rs.error_code != '0':
+                return None, None, {'symbol': symbol, 'reason': rs.error_msg}
 
-        rows = []
-        count = 0
-        while (rs.error_code == '0') and rs.next():
-            rows.append(rs.get_row_data())
-            count += 1
-            if count >= 10:
-                break
+            rows = []
+            count = 0
+            while (rs.error_code == '0') and rs.next():
+                rows.append(rs.get_row_data())
+                count += 1
+                if count >= 10:
+                    break
         if not rows:
             return None, symbol, None
 
         row = rows[0]
+        if row[1] != code:
+            # 返回的 code 与查询代码不一致（并发串数据/服务端异常），标记失败走重试/akshare 兜底
+            return None, None, {'symbol': symbol, 'reason': f'code mismatch: got {row[1]} for {code}'}
         if not row[5] or float(row[5]) == 0:
             return None, symbol, None
 
@@ -229,7 +240,8 @@ def _fetch_baostock_chunk(
             if '用户未登录' in reason or '用户未登陆' in reason:
                 need_relogin = True
                 retry_symbols.append(symbol)
-            elif 'timeout' in reason or 'socket.timeout' in reason:
+            elif 'timeout' in reason or 'socket.timeout' in reason or 'code mismatch' in reason:
+                # code mismatch 是并发串数据，重试一次通常即恢复
                 retry_symbols.append(symbol)
             else:
                 _consume_result(record, skip, fail)
