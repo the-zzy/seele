@@ -125,13 +125,7 @@ onMounted(() => {
 
 <template>
   <div class="stock-basic page">
-    <PageHero
-      section="基本面"
-      number="01"
-      title="股票基本信息"
-      description="A 股标的索引：代码、名称、行业、地域、上市板块与时间。其他章节的数据均以此为锚点。"
-      meta="底层维度"
-    />
+    <PageHero />
 
     <StockBasicFilter
       v-model="filterForm"

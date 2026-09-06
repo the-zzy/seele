@@ -25,12 +25,16 @@
           :class="{ active: route.path === item.path }"
           @click="close"
         >
+          <span class="drawer-num">{{ item.number }}</span>
           <span class="link-title">{{ item.name }}</span>
         </router-link>
 
         <!-- 分组 -->
         <div v-else class="drawer-group">
-          <div class="group-head">{{ item.name }}</div>
+          <div class="group-head">
+            <span class="drawer-num">{{ item.groupNumber }}</span>
+            <span class="group-title">{{ item.name }}</span>
+          </div>
           <router-link
             v-for="child in item.children"
             :key="child.path"
@@ -39,6 +43,7 @@
             :class="{ active: route.path === child.path }"
             @click="close"
           >
+            <span class="drawer-num">{{ child.number }}</span>
             <span class="link-title">{{ child.name }}</span>
           </router-link>
         </div>
@@ -132,6 +137,9 @@ function close () {
 }
 
 .group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   padding: 10px var(--page-pad-x) 6px;
   font-family: var(--font-mono);
   font-size: 10px;
@@ -139,12 +147,24 @@ function close () {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-faint);
+
+  .group-title {
+    flex: 1;
+  }
+}
+
+.drawer-num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  flex-shrink: 0;
 }
 
 .drawer-link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   padding: 12px var(--page-pad-x);
   text-decoration: none;

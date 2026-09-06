@@ -175,11 +175,7 @@ onMounted(async () => {
 <template>
   <div class="board-list picker-page">
     <PageHero
-      section="市场数据"
-      number="02"
-      title="板块 / ETF"
       :description="latestTradeDate ? `同花顺行业/概念板块 + ETF 行情 · 数据截至 ${latestTradeDate}` : '同花顺行业/概念板块 + ETF 行情'"
-      meta="板块索引"
     />
 
     <!-- 全局日期查询 + 关键词筛选 -->

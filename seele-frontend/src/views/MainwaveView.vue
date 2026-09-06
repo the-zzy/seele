@@ -156,13 +156,7 @@ onMounted(async () => {
 
 <template>
   <div class="mainwave page">
-    <PageHero
-      section="选股策略"
-      number="08.3"
-      title="主升浪分组"
-      description="基于交易日期筛选符合主升浪门槛的主板标的，按趋势强度分层分组。双击行跳转K线图。"
-      meta="趋势分层"
-    />
+    <PageHero />
 
     <MainwavePickerFilter
       v-model="filterForm"

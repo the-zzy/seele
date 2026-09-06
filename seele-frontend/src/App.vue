@@ -26,7 +26,7 @@
       <div class="rule" />
 
       <nav class="nav-menu">
-        <template v-for="(item, idx) in navItems" :key="item.key || item.path">
+        <template v-for="item in navItems" :key="item.key || item.path">
           <!-- 单项 -->
           <router-link
             v-if="item.type === 'single'"
@@ -34,7 +34,7 @@
             class="nav-single"
             active-class="active"
           >
-            <span class="num">{{ pad(idx + 1) }}</span>
+            <span class="num">{{ item.number }}</span>
             <span class="single-body">
               <span class="single-title">{{ item.name }}</span>
             </span>
@@ -48,20 +48,20 @@
             :class="{ active: item.isActive, expanded: expandedGroups.has(item.key) }"
           >
             <div class="group-head" @click.stop="toggleGroup(item.key)">
-              <span class="num">{{ pad(idx + 1) }}</span>
+              <span class="num">{{ item.groupNumber }}</span>
               <span class="group-title">{{ item.name }}</span>
               <span class="group-chevron">{{ expandedGroups.has(item.key) ? '▾' : '▸' }}</span>
             </div>
             <transition name="nav-fold">
               <div v-show="expandedGroups.has(item.key)" class="group-children">
                 <router-link
-                  v-for="(child, cidx) in item.children"
+                  v-for="child in item.children"
                   :key="child.path"
                   :to="child.path"
                   class="group-child"
                   active-class="active"
                 >
-                  <span class="child-num">{{ pad(idx + 1) }}.{{ cidx + 1 }}</span>
+                  <span class="child-num">{{ child.number }}</span>
                   <span class="child-title">{{ child.name }}</span>
                 </router-link>
               </div>
@@ -222,50 +222,48 @@ onMounted(() => {
   }).catch(() => {})
 })
 
-function pad (n) {
-  return String(n).padStart(2, '0')
-}
-
 const navItems = computed(() => {
   const routes = router
     .getRoutes()
     .filter((r) => r.meta?.nav)
     .sort((a, b) => (a.meta.navOrder || 99) - (b.meta.navOrder || 99))
 
-  const result = []
   const groupMap = new Map()
+  const singles = []
 
   for (const r of routes) {
+    const number = r.meta?.hero?.number || ''
     if (r.meta.group) {
       if (!groupMap.has(r.meta.group)) {
-        const g = {
+        groupMap.set(r.meta.group, {
           type: 'group',
           key: r.meta.group,
           name: r.meta.group,
-          children: [],
-          firstOrder: r.meta.navOrder || 99
-        }
-        groupMap.set(r.meta.group, g)
-        result.push(g)
+          children: []
+        })
       }
       groupMap.get(r.meta.group).children.push({
         path: r.path,
-        name: r.meta.title || r.name
+        name: r.meta.title || r.name,
+        number
       })
     } else {
-      result.push({
+      singles.push({
         type: 'single',
         path: r.path,
         name: r.meta.title || r.name,
-        section: r.meta.section,
-        order: r.meta.navOrder || 99
+        number
       })
     }
   }
 
+  // 分组在前、独立页在后，编号与页面标题栏同源（route.meta.hero.number）
+  const result = [...groupMap.values(), ...singles]
+
   for (const item of result) {
     if (item.type === 'group') {
       item.isActive = item.children.some((c) => c.path === route.path)
+      item.groupNumber = String(item.children[0]?.number || '').split('.')[0]
     }
   }
 

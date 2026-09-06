@@ -160,13 +160,7 @@ onMounted(() => {
 
 <template>
   <div class="system-log page">
-    <PageHero
-      section="系统管理"
-      number="98"
-      title="系统日志"
-      description="查看系统错误、操作审计及同步任务最新状态。"
-      meta="日志中心"
-    >
+    <PageHero>
       <template #actions>
         <button class="btn-refresh" :disabled="loading" @click="handleRefresh">
           {{ loading ? '加载中...' : '刷新' }}

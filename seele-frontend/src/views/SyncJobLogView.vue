@@ -253,13 +253,7 @@ onUnmounted(() => {
 
 <template>
   <div class="sync-job-log page">
-    <PageHero
-      section="系统管理"
-      number="99"
-      title="同步任务"
-      description="查看定时任务和手动任务的最近执行记录及状态统计。"
-      meta="任务日志"
-    >
+    <PageHero>
       <template #actions>
         <button class="btn-refresh" @click="handleRefresh">刷新</button>
       </template>

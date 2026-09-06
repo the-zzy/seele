@@ -122,13 +122,7 @@ onMounted(() => {
 
 <template>
   <div class="financial-list page">
-    <PageHero
-      section="基本面"
-      number="02"
-      title="财务指标"
-      description="沪深主板核心财务数据一览：盈利能力、成长性与偿债能力。"
-      meta="财务维度"
-    />
+    <PageHero />
 
     <div class="filter-section">
       <div class="filter-fields">

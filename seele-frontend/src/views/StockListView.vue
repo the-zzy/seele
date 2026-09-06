@@ -32,7 +32,9 @@ let filterForm = reactive({
   excludeSt: true,
   excludeCyb: true,
   excludeKcb: true,
-  excludeBse: true
+  excludeBse: true,
+  minTurnover: 2,
+  minAmount: 10
 })
 
 const latestTradeDate = ref('')
@@ -178,6 +180,12 @@ function getQueryParams () {
   params.excludeCyb = filterForm.excludeCyb
   params.excludeKcb = filterForm.excludeKcb
   params.excludeBse = filterForm.excludeBse
+  if (filterForm.minTurnover !== '' && filterForm.minTurnover != null) {
+    params.minTurnover = Number(filterForm.minTurnover)
+  }
+  if (filterForm.minAmount !== '' && filterForm.minAmount != null) {
+    params.minAmount = Number(filterForm.minAmount) * 1e8
+  }
   params.sortField = sortField.value
   params.sortOrder = sortOrder.value
   return params
@@ -195,6 +203,8 @@ async function handleReset () {
   filterForm.excludeCyb = true
   filterForm.excludeKcb = true
   filterForm.excludeBse = true
+  filterForm.minTurnover = 2
+  filterForm.minAmount = 10
   sortField.value = 'symbol'
   sortOrder.value = 'asc'
   await setPage(1, getQueryParams())
@@ -281,13 +291,7 @@ onMounted(async () => {
 
 <template>
   <div class="stock-list page">
-    <PageHero
-      section="股票日线数据"
-      number="03.1"
-      title="基本数据"
-      description="按交易日期检索全市场基础日线行情：开高低收、涨跌、成交。指标列在「指标数据」中独立维护。"
-      meta="行情快照"
-    >
+    <PageHero>
       <template #actions>
         <button class="btn-ghost" @click="singleSyncVisible = true">同步单股</button>
       </template>

@@ -504,13 +504,7 @@ onMounted(() => {
 
 <template>
   <div class="portfolio page">
-    <PageHero
-      section="资产"
-      number="05"
-      title="持仓管理"
-      description="录入买入与卖出记录，自动计算每日盈亏与总收益，支持多维度图表分析。"
-      meta="个人持仓"
-    >
+    <PageHero>
       <template #actions>
         <span class="capital-hint">初始资金 {{ (summary.initial_capital || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</span>
         <button class="btn-config" @click="onSyncPositions">同步持仓</button>

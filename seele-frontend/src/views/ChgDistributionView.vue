@@ -9,6 +9,12 @@ const { chartRef, instance, init } = useEChart()
 const chartStartDate = ref('')
 const chartEndDate = ref('')
 const chartThreshold = ref(2.0)
+// 与「基本数据」默认筛选保持一致：换手率≥2%、成交额≥10亿、排除创业板/科创板/北交所（ST 恒被排除）
+const chartMinTurnover = ref(2)
+const chartMinAmount = ref(10)
+const chartExcludeCyb = ref(true)
+const chartExcludeKcb = ref(true)
+const chartExcludeBse = ref(true)
 const chartLoading = ref(false)
 
 function getDefaultChartDates () {
@@ -114,10 +120,21 @@ async function handleChartQuery () {
 
   chartLoading.value = true
   try {
+    const extra = {}
+    if (chartMinTurnover.value !== '' && chartMinTurnover.value != null) {
+      extra.min_turnover = Number(chartMinTurnover.value)
+    }
+    if (chartMinAmount.value !== '' && chartMinAmount.value != null) {
+      extra.min_amount = Number(chartMinAmount.value) * 1e8
+    }
+    extra.exclude_cyb = chartExcludeCyb.value
+    extra.exclude_kcb = chartExcludeKcb.value
+    extra.exclude_bse = chartExcludeBse.value
     const data = await stockDailyApi.getPctChgDistribution(
       chartStartDate.value,
       chartEndDate.value,
-      chartThreshold.value
+      chartThreshold.value,
+      extra
     )
     const dataList = data?.list || []
     if (dataList.length > 0) {
@@ -143,13 +160,7 @@ onMounted(() => {
 
 <template>
   <div class="chg-distribution picker-page">
-    <PageHero
-      section="市场情绪"
-      number="04.1"
-      title="涨幅分布统计"
-      description="按日期区间统计每日市场涨跌家数及强势标的占比，识别市场强弱节奏。点击柱状图查看当日板块分布。"
-      meta="占比分布"
-    />
+    <PageHero />
 
     <div class="filter-section chart-filters">
       <div class="filter-item">
@@ -163,6 +174,22 @@ onMounted(() => {
       <div class="filter-item">
         <label>强势阈值 (%)</label>
         <input v-model.number="chartThreshold" type="number" step="0.1" min="0" />
+      </div>
+      <div class="filter-item">
+        <label>换手率 ≥ (%)</label>
+        <input v-model.number="chartMinTurnover" type="number" step="0.5" min="0" />
+      </div>
+      <div class="filter-item">
+        <label>成交额 ≥ (亿)</label>
+        <input v-model.number="chartMinAmount" type="number" step="1" min="0" />
+      </div>
+      <div class="filter-item">
+        <label>板块过滤</label>
+        <div class="filter-row">
+          <label class="checkbox-label"><input v-model="chartExcludeCyb" type="checkbox" />排除创业板</label>
+          <label class="checkbox-label"><input v-model="chartExcludeKcb" type="checkbox" />排除科创板</label>
+          <label class="checkbox-label"><input v-model="chartExcludeBse" type="checkbox" />排除北交所</label>
+        </div>
       </div>
       <div class="filter-item filter-actions">
         <button class="btn-primary" @click="handleChartQuery">查询分布</button>
