@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 500">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="78" y="34" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#172033">2026-04 下跌通道排除试验</text>
+<text x="78" y="54" font-size="12" fill="#667085">信号日收盘到未来第 N 个市场交易日收盘；等权平均；未复权</text>
+<line x1="78" y1="430.0" x2="888" y2="430.0" stroke="#e5e7eb"/>
+<text x="68" y="434.0" text-anchor="end" font-size="12" fill="#667085">-0.5%</text>
+<line x1="78" y1="339.0" x2="888" y2="339.0" stroke="#e5e7eb"/>
+<text x="68" y="343.0" text-anchor="end" font-size="12" fill="#667085">0.6%</text>
+<line x1="78" y1="248.0" x2="888" y2="248.0" stroke="#e5e7eb"/>
+<text x="68" y="252.0" text-anchor="end" font-size="12" fill="#667085">1.8%</text>
+<line x1="78" y1="157.0" x2="888" y2="157.0" stroke="#e5e7eb"/>
+<text x="68" y="161.0" text-anchor="end" font-size="12" fill="#667085">3.0%</text>
+<line x1="78" y1="66.0" x2="888" y2="66.0" stroke="#e5e7eb"/>
+<text x="68" y="70.0" text-anchor="end" font-size="12" fill="#667085">4.2%</text>
+<line x1="78" y1="388.0" x2="888" y2="388.0" stroke="#475467"/>
+<text x="78.0" y="455" text-anchor="middle" font-size="13" fill="#475467">1 日</text>
+<text x="348.0" y="455" text-anchor="middle" font-size="13" fill="#475467">3 日</text>
+<text x="618.0" y="455" text-anchor="middle" font-size="13" fill="#475467">5 日</text>
+<text x="888.0" y="455" text-anchor="middle" font-size="13" fill="#475467">7 日</text>
+<polyline points="78.0,364.6 348.0,274.3 618.0,186.7 888.0,113.6" fill="none" stroke="#64748b" stroke-width="3"/>
+<circle cx="78.0" cy="364.6" r="4" fill="#64748b"/>
+<circle cx="348.0" cy="274.3" r="4" fill="#64748b"/>
+<circle cx="618.0" cy="186.7" r="4" fill="#64748b"/>
+<circle cx="888.0" cy="113.6" r="4" fill="#64748b"/>
+<line x1="550" y1="31" x2="568" y2="31" stroke="#64748b" stroke-width="3"/>
+<text x="573" y="35" font-size="12" fill="#475467">第 0 层全部</text>
+<polyline points="78.0,363.3 348.0,273.5 618.0,185.5 888.0,108.0" fill="none" stroke="#2563eb" stroke-width="3"/>
+<circle cx="78.0" cy="363.3" r="4" fill="#2563eb"/>
+<circle cx="348.0" cy="273.5" r="4" fill="#2563eb"/>
+<circle cx="618.0" cy="185.5" r="4" fill="#2563eb"/>
+<circle cx="888.0" cy="108.0" r="4" fill="#2563eb"/>
+<line x1="665" y1="31" x2="683" y2="31" stroke="#2563eb" stroke-width="3"/>
+<text x="688" y="35" font-size="12" fill="#475467">排除后</text>
+<polyline points="78.0,370.3 348.0,277.4 618.0,191.4 888.0,137.2" fill="none" stroke="#dc2626" stroke-width="3"/>
+<circle cx="78.0" cy="370.3" r="4" fill="#dc2626"/>
+<circle cx="348.0" cy="277.4" r="4" fill="#dc2626"/>
+<circle cx="618.0" cy="191.4" r="4" fill="#dc2626"/>
+<circle cx="888.0" cy="137.2" r="4" fill="#dc2626"/>
+<line x1="780" y1="31" x2="798" y2="31" stroke="#dc2626" stroke-width="3"/>
+<text x="803" y="35" font-size="12" fill="#475467">下跌通道</text>
+</svg>

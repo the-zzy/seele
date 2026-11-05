@@ -1,0 +1,1909 @@
+{
+  "start": "2026-07-01",
+  "end": "2026-08-31",
+  "exit_mode": "profit_ma10",
+  "benchmark_pct": 4.784,
+  "initial_capital": 40000.0,
+  "position_pct": 0.3,
+  "max_positions": 3,
+  "fees": {
+    "commission_rate": 0.00025,
+    "min_commission": 5.0,
+    "stamp_rate": 0.0005,
+    "slippage": 0.001
+  },
+  "summaries": [
+    {
+      "name": "最终形态",
+      "streak": 0,
+      "exit_mode": "profit_ma10",
+      "corporate_actions": 2,
+      "initial_capital": 40000.0,
+      "final_equity": 38262.58,
+      "total_return_pct": -4.344,
+      "max_drawdown_pct": -24.831,
+      "sharpe": 0.0,
+      "trades": 4,
+      "wins": 4,
+      "losses": 0,
+      "win_rate_pct": 100.0,
+      "profit_factor": null,
+      "avg_trade_pct": 24.193,
+      "avg_positions": 2.93,
+      "avg_invested_pct": 79.3,
+      "month_returns_pct": {
+        "2026-07": -9.966,
+        "2026-08": 6.244
+      },
+      "open_positions": [
+        {
+          "symbol": "600707",
+          "name": "彩虹股份",
+          "shares": 800,
+          "buy_date": "2026-07-02",
+          "buy_price": 16.4164,
+          "last_close": 9.34,
+          "market_value": 7472.0
+        },
+        {
+          "symbol": "600667",
+          "name": "太极实业",
+          "shares": 500,
+          "buy_date": "2026-07-02",
+          "buy_price": 29.6496,
+          "last_close": 19.34,
+          "market_value": 9670.0
+        },
+        {
+          "symbol": "002172",
+          "name": "澳洋健康",
+          "shares": 2700,
+          "buy_date": "2026-08-18",
+          "buy_price": 4.6947,
+          "last_close": 4.31,
+          "market_value": 11637.0
+        }
+      ]
+    },
+    {
+      "name": "2连阳",
+      "streak": 2,
+      "exit_mode": "profit_ma10",
+      "corporate_actions": 0,
+      "initial_capital": 40000.0,
+      "final_equity": 32821.16,
+      "total_return_pct": -17.947,
+      "max_drawdown_pct": -30.175,
+      "sharpe": -2.3,
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate_pct": null,
+      "profit_factor": null,
+      "avg_trade_pct": null,
+      "avg_positions": 2.93,
+      "avg_invested_pct": 94.4,
+      "month_returns_pct": {
+        "2026-07": -27.302,
+        "2026-08": 12.868
+      },
+      "open_positions": [
+        {
+          "symbol": "000620",
+          "name": "盈新发展",
+          "shares": 3200,
+          "buy_date": "2026-07-02",
+          "buy_price": 3.7838,
+          "last_close": 3.24,
+          "market_value": 10368.0
+        },
+        {
+          "symbol": "002929",
+          "name": "润建股份",
+          "shares": 200,
+          "buy_date": "2026-07-02",
+          "buy_price": 72.062,
+          "last_close": 53.3,
+          "market_value": 10660.0
+        },
+        {
+          "symbol": "000100",
+          "name": "TCL科技",
+          "shares": 2100,
+          "buy_date": "2026-07-02",
+          "buy_price": 5.8859,
+          "last_close": 5.09,
+          "market_value": 10689.0
+        }
+      ]
+    },
+    {
+      "name": "3连阳",
+      "streak": 3,
+      "exit_mode": "profit_ma10",
+      "corporate_actions": 0,
+      "initial_capital": 40000.0,
+      "final_equity": 32429.22,
+      "total_return_pct": -18.927,
+      "max_drawdown_pct": -41.848,
+      "sharpe": -1.46,
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate_pct": null,
+      "profit_factor": null,
+      "avg_trade_pct": null,
+      "avg_positions": 1.95,
+      "avg_invested_pct": 80.7,
+      "month_returns_pct": {
+        "2026-07": -38.197,
+        "2026-08": 31.18
+      },
+      "open_positions": [
+        {
+          "symbol": "003043",
+          "name": "华亚智能",
+          "shares": 200,
+          "buy_date": "2026-07-02",
+          "buy_price": 97.1771,
+          "last_close": 83.25,
+          "market_value": 16650.0
+        },
+        {
+          "symbol": "600378",
+          "name": "昊华科技",
+          "shares": 200,
+          "buy_date": "2026-07-02",
+          "buy_price": 76.8868,
+          "last_close": 53.01,
+          "market_value": 10602.0
+        }
+      ]
+    },
+    {
+      "name": "4连阳",
+      "streak": 4,
+      "exit_mode": "profit_ma10",
+      "corporate_actions": 0,
+      "initial_capital": 40000.0,
+      "final_equity": 26943.87,
+      "total_return_pct": -32.64,
+      "max_drawdown_pct": -41.165,
+      "sharpe": -3.05,
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate_pct": null,
+      "profit_factor": null,
+      "avg_trade_pct": null,
+      "avg_positions": 1.95,
+      "avg_invested_pct": 79.8,
+      "month_returns_pct": {
+        "2026-07": -37.863,
+        "2026-08": 8.405
+      },
+      "open_positions": [
+        {
+          "symbol": "600707",
+          "name": "彩虹股份",
+          "shares": 800,
+          "buy_date": "2026-07-02",
+          "buy_price": 16.4164,
+          "last_close": 9.34,
+          "market_value": 7472.0
+        },
+        {
+          "symbol": "002409",
+          "name": "雅克科技",
+          "shares": 100,
+          "buy_date": "2026-07-02",
+          "buy_price": 216.216,
+          "last_close": 142.37,
+          "market_value": 14237.0
+        }
+      ]
+    },
+    {
+      "name": "更高",
+      "streak": 5,
+      "exit_mode": "profit_ma10",
+      "corporate_actions": 2,
+      "initial_capital": 40000.0,
+      "final_equity": 45320.08,
+      "total_return_pct": 13.3,
+      "max_drawdown_pct": -18.353,
+      "sharpe": 1.26,
+      "trades": 4,
+      "wins": 4,
+      "losses": 0,
+      "win_rate_pct": 100.0,
+      "profit_factor": null,
+      "avg_trade_pct": 24.271,
+      "avg_positions": 2.93,
+      "avg_invested_pct": 77.6,
+      "month_returns_pct": {
+        "2026-07": 9.55,
+        "2026-08": 3.423
+      },
+      "open_positions": [
+        {
+          "symbol": "600667",
+          "name": "太极实业",
+          "shares": 500,
+          "buy_date": "2026-07-02",
+          "buy_price": 29.6496,
+          "last_close": 19.34,
+          "market_value": 9670.0
+        },
+        {
+          "symbol": "600481",
+          "name": "双良节能",
+          "shares": 2100,
+          "buy_date": "2026-07-02",
+          "buy_price": 5.005,
+          "last_close": 4.29,
+          "market_value": 9009.0
+        },
+        {
+          "symbol": "002172",
+          "name": "澳洋健康",
+          "shares": 3200,
+          "buy_date": "2026-08-18",
+          "buy_price": 4.6947,
+          "last_close": 4.31,
+          "market_value": 13792.0
+        }
+      ]
+    }
+  ],
+  "trades": {
+    "最终形态": [
+      {
+        "symbol": "001229",
+        "name": "魅视科技",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-16",
+        "shares": 300,
+        "buy_price": 36.2062,
+        "sell_price": 39.3606,
+        "pnl": 930.42,
+        "return_pct": 8.562
+      },
+      {
+        "symbol": "001388",
+        "name": "信通电子",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-20",
+        "shares": 728,
+        "buy_price": 14.036,
+        "sell_price": 23.7362,
+        "pnl": 7048.14,
+        "return_pct": 68.976
+      },
+      {
+        "symbol": "600664",
+        "name": "哈药股份",
+        "buy_date": "2026-07-20",
+        "sell_date": "2026-07-30",
+        "shares": 2300,
+        "buy_price": 4.8048,
+        "sell_price": 5.3546,
+        "pnl": 1248.47,
+        "return_pct": 11.292
+      },
+      {
+        "symbol": "002369",
+        "name": "卓翼科技",
+        "buy_date": "2026-07-30",
+        "sell_date": "2026-08-18",
+        "shares": 2100,
+        "buy_price": 5.4254,
+        "sell_price": 5.8641,
+        "pnl": 905.13,
+        "return_pct": 7.941
+      }
+    ],
+    "2连阳": [],
+    "3连阳": [],
+    "4连阳": [],
+    "更高": [
+      {
+        "symbol": "001229",
+        "name": "魅视科技",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-16",
+        "shares": 400,
+        "buy_price": 36.2062,
+        "sell_price": 39.3606,
+        "pnl": 1243.9,
+        "return_pct": 8.586
+      },
+      {
+        "symbol": "001388",
+        "name": "信通电子",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-20",
+        "shares": 972,
+        "buy_price": 14.015,
+        "sell_price": 23.7362,
+        "pnl": 9431.72,
+        "return_pct": 69.236
+      },
+      {
+        "symbol": "600664",
+        "name": "哈药股份",
+        "buy_date": "2026-07-20",
+        "sell_date": "2026-07-30",
+        "shares": 2700,
+        "buy_price": 4.8048,
+        "sell_price": 5.3546,
+        "pnl": 1467.34,
+        "return_pct": 11.306
+      },
+      {
+        "symbol": "002369",
+        "name": "卓翼科技",
+        "buy_date": "2026-07-30",
+        "sell_date": "2026-08-18",
+        "shares": 2500,
+        "buy_price": 5.4254,
+        "sell_price": 5.8641,
+        "pnl": 1079.44,
+        "return_pct": 7.955
+      }
+    ]
+  },
+  "curves": {
+    "最终形态": [
+      {
+        "date": "2026-07-01",
+        "equity": 40000.0,
+        "cash": 40000.0,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-02",
+        "equity": 40212.22,
+        "cash": 1165.22,
+        "invested": 39047.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-03",
+        "equity": 38745.22,
+        "cash": 1165.22,
+        "invested": 37580.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-06",
+        "equity": 36273.22,
+        "cash": 1165.22,
+        "invested": 35108.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-07",
+        "equity": 36331.22,
+        "cash": 1165.22,
+        "invested": 35166.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-08",
+        "equity": 35723.22,
+        "cash": 1165.22,
+        "invested": 34558.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-09",
+        "equity": 37933.22,
+        "cash": 1165.22,
+        "invested": 36768.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-10",
+        "equity": 37623.22,
+        "cash": 1165.22,
+        "invested": 36458.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-13",
+        "equity": 35160.22,
+        "cash": 1165.22,
+        "invested": 33995.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-14",
+        "equity": 34125.22,
+        "cash": 1165.22,
+        "invested": 32960.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-15",
+        "equity": 32090.22,
+        "cash": 1165.22,
+        "invested": 30925.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-16",
+        "equity": 30227.29,
+        "cash": 2744.29,
+        "invested": 27483.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-17",
+        "equity": 36785.01,
+        "cash": 2744.29,
+        "invested": 34040.72,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-20",
+        "equity": 35592.59,
+        "cash": 8954.59,
+        "invested": 26638.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-21",
+        "equity": 38131.59,
+        "cash": 8954.59,
+        "invested": 29177.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-22",
+        "equity": 38309.59,
+        "cash": 8954.59,
+        "invested": 29355.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-23",
+        "equity": 38085.59,
+        "cash": 8954.59,
+        "invested": 29131.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-24",
+        "equity": 36463.59,
+        "cash": 8954.59,
+        "invested": 27509.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-27",
+        "equity": 38174.59,
+        "cash": 8954.59,
+        "invested": 29220.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-28",
+        "equity": 38221.59,
+        "cash": 8954.59,
+        "invested": 29267.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-29",
+        "equity": 36614.59,
+        "cash": 8954.59,
+        "invested": 27660.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-30",
+        "equity": 35172.73,
+        "cash": 9860.73,
+        "invested": 25312.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-31",
+        "equity": 36013.73,
+        "cash": 9860.73,
+        "invested": 26153.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-03",
+        "equity": 35800.73,
+        "cash": 9860.73,
+        "invested": 25940.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-04",
+        "equity": 36851.73,
+        "cash": 9860.73,
+        "invested": 26991.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-05",
+        "equity": 38183.73,
+        "cash": 9860.73,
+        "invested": 28323.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-06",
+        "equity": 39956.73,
+        "cash": 9860.73,
+        "invested": 30096.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-07",
+        "equity": 39683.73,
+        "cash": 9860.73,
+        "invested": 29823.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-10",
+        "equity": 39312.73,
+        "cash": 9860.73,
+        "invested": 29452.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-11",
+        "equity": 40332.73,
+        "cash": 9860.73,
+        "invested": 30472.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-12",
+        "equity": 41203.73,
+        "cash": 9860.73,
+        "invested": 31343.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-13",
+        "equity": 41712.73,
+        "cash": 9860.73,
+        "invested": 31852.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-14",
+        "equity": 41215.73,
+        "cash": 9860.73,
+        "invested": 31355.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-17",
+        "equity": 41994.73,
+        "cash": 9860.73,
+        "invested": 32134.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-18",
+        "equity": 41746.58,
+        "cash": 9483.58,
+        "invested": 32263.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-19",
+        "equity": 39231.58,
+        "cash": 9483.58,
+        "invested": 29748.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-20",
+        "equity": 39908.58,
+        "cash": 9483.58,
+        "invested": 30425.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-21",
+        "equity": 38919.58,
+        "cash": 9483.58,
+        "invested": 29436.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-24",
+        "equity": 39013.58,
+        "cash": 9483.58,
+        "invested": 29530.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-25",
+        "equity": 39343.58,
+        "cash": 9483.58,
+        "invested": 29860.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-26",
+        "equity": 39424.58,
+        "cash": 9483.58,
+        "invested": 29941.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-27",
+        "equity": 39905.58,
+        "cash": 9483.58,
+        "invested": 30422.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-28",
+        "equity": 38790.58,
+        "cash": 9483.58,
+        "invested": 29307.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-31",
+        "equity": 38262.58,
+        "cash": 9483.58,
+        "invested": 28779.0,
+        "positions": 3
+      }
+    ],
+    "2连阳": [
+      {
+        "date": "2026-07-01",
+        "equity": 40000.0,
+        "cash": 40000.0,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-02",
+        "equity": 39274.16,
+        "cash": 1104.16,
+        "invested": 38170.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-03",
+        "equity": 38287.16,
+        "cash": 1104.16,
+        "invested": 37183.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-06",
+        "equity": 35825.16,
+        "cash": 1104.16,
+        "invested": 34721.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-07",
+        "equity": 34732.16,
+        "cash": 1104.16,
+        "invested": 33628.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-08",
+        "equity": 33460.16,
+        "cash": 1104.16,
+        "invested": 32356.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-09",
+        "equity": 34680.16,
+        "cash": 1104.16,
+        "invested": 33576.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-10",
+        "equity": 35772.16,
+        "cash": 1104.16,
+        "invested": 34668.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-13",
+        "equity": 33853.16,
+        "cash": 1104.16,
+        "invested": 32749.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-14",
+        "equity": 33713.16,
+        "cash": 1104.16,
+        "invested": 32609.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-15",
+        "equity": 33062.16,
+        "cash": 1104.16,
+        "invested": 31958.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-16",
+        "equity": 32468.16,
+        "cash": 1104.16,
+        "invested": 31364.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-17",
+        "equity": 30468.16,
+        "cash": 1104.16,
+        "invested": 29364.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-20",
+        "equity": 30403.16,
+        "cash": 1104.16,
+        "invested": 29299.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-21",
+        "equity": 31811.16,
+        "cash": 1104.16,
+        "invested": 30707.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-22",
+        "equity": 31111.16,
+        "cash": 1104.16,
+        "invested": 30007.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-23",
+        "equity": 31162.16,
+        "cash": 1104.16,
+        "invested": 30058.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-24",
+        "equity": 30276.16,
+        "cash": 1104.16,
+        "invested": 29172.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-27",
+        "equity": 30806.16,
+        "cash": 1104.16,
+        "invested": 29702.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-28",
+        "equity": 29767.16,
+        "cash": 1104.16,
+        "invested": 28663.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-29",
+        "equity": 29453.16,
+        "cash": 1104.16,
+        "invested": 28349.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-30",
+        "equity": 27930.16,
+        "cash": 1104.16,
+        "invested": 26826.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-31",
+        "equity": 29079.16,
+        "cash": 1104.16,
+        "invested": 27975.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-03",
+        "equity": 29274.16,
+        "cash": 1104.16,
+        "invested": 28170.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-04",
+        "equity": 30627.16,
+        "cash": 1104.16,
+        "invested": 29523.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-05",
+        "equity": 31813.16,
+        "cash": 1104.16,
+        "invested": 30709.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-06",
+        "equity": 31566.16,
+        "cash": 1104.16,
+        "invested": 30462.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-07",
+        "equity": 31788.16,
+        "cash": 1104.16,
+        "invested": 30684.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-10",
+        "equity": 31533.16,
+        "cash": 1104.16,
+        "invested": 30429.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-11",
+        "equity": 31540.16,
+        "cash": 1104.16,
+        "invested": 30436.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-12",
+        "equity": 31817.16,
+        "cash": 1104.16,
+        "invested": 30713.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-13",
+        "equity": 31821.16,
+        "cash": 1104.16,
+        "invested": 30717.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-14",
+        "equity": 32996.16,
+        "cash": 1104.16,
+        "invested": 31892.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-17",
+        "equity": 33619.16,
+        "cash": 1104.16,
+        "invested": 32515.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-18",
+        "equity": 34600.16,
+        "cash": 1104.16,
+        "invested": 33496.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-19",
+        "equity": 33633.16,
+        "cash": 1104.16,
+        "invested": 32529.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-20",
+        "equity": 33109.16,
+        "cash": 1104.16,
+        "invested": 32005.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-21",
+        "equity": 32477.16,
+        "cash": 1104.16,
+        "invested": 31373.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-24",
+        "equity": 33036.16,
+        "cash": 1104.16,
+        "invested": 31932.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-25",
+        "equity": 33363.16,
+        "cash": 1104.16,
+        "invested": 32259.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-26",
+        "equity": 32637.16,
+        "cash": 1104.16,
+        "invested": 31533.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-27",
+        "equity": 33273.16,
+        "cash": 1104.16,
+        "invested": 32169.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-28",
+        "equity": 32754.16,
+        "cash": 1104.16,
+        "invested": 31650.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-31",
+        "equity": 32821.16,
+        "cash": 1104.16,
+        "invested": 31717.0,
+        "positions": 3
+      }
+    ],
+    "3连阳": [
+      {
+        "date": "2026-07-01",
+        "equity": 40000.0,
+        "cash": 40000.0,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-02",
+        "equity": 41851.22,
+        "cash": 5177.22,
+        "invested": 36674.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-03",
+        "equity": 40393.22,
+        "cash": 5177.22,
+        "invested": 35216.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-06",
+        "equity": 37631.22,
+        "cash": 5177.22,
+        "invested": 32454.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-07",
+        "equity": 37637.22,
+        "cash": 5177.22,
+        "invested": 32460.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-08",
+        "equity": 37369.22,
+        "cash": 5177.22,
+        "invested": 32192.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-09",
+        "equity": 39317.22,
+        "cash": 5177.22,
+        "invested": 34140.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-10",
+        "equity": 36103.22,
+        "cash": 5177.22,
+        "invested": 30926.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-13",
+        "equity": 33515.22,
+        "cash": 5177.22,
+        "invested": 28338.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-14",
+        "equity": 33177.22,
+        "cash": 5177.22,
+        "invested": 28000.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-15",
+        "equity": 32189.22,
+        "cash": 5177.22,
+        "invested": 27012.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-16",
+        "equity": 29915.22,
+        "cash": 5177.22,
+        "invested": 24738.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-17",
+        "equity": 28055.22,
+        "cash": 5177.22,
+        "invested": 22878.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-20",
+        "equity": 25767.22,
+        "cash": 5177.22,
+        "invested": 20590.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-21",
+        "equity": 26991.22,
+        "cash": 5177.22,
+        "invested": 21814.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-22",
+        "equity": 27277.22,
+        "cash": 5177.22,
+        "invested": 22100.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-23",
+        "equity": 27061.22,
+        "cash": 5177.22,
+        "invested": 21884.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-24",
+        "equity": 27629.22,
+        "cash": 5177.22,
+        "invested": 22452.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-27",
+        "equity": 28485.22,
+        "cash": 5177.22,
+        "invested": 23308.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-28",
+        "equity": 26843.22,
+        "cash": 5177.22,
+        "invested": 21666.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-29",
+        "equity": 26201.22,
+        "cash": 5177.22,
+        "invested": 21024.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-30",
+        "equity": 24381.22,
+        "cash": 5177.22,
+        "invested": 19204.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-31",
+        "equity": 24721.22,
+        "cash": 5177.22,
+        "invested": 19544.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-03",
+        "equity": 24337.22,
+        "cash": 5177.22,
+        "invested": 19160.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-04",
+        "equity": 25871.22,
+        "cash": 5177.22,
+        "invested": 20694.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-05",
+        "equity": 27311.22,
+        "cash": 5177.22,
+        "invested": 22134.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-06",
+        "equity": 28171.22,
+        "cash": 5177.22,
+        "invested": 22994.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-07",
+        "equity": 28495.22,
+        "cash": 5177.22,
+        "invested": 23318.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-10",
+        "equity": 29793.22,
+        "cash": 5177.22,
+        "invested": 24616.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-11",
+        "equity": 29055.22,
+        "cash": 5177.22,
+        "invested": 23878.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-12",
+        "equity": 29203.22,
+        "cash": 5177.22,
+        "invested": 24026.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-13",
+        "equity": 28943.22,
+        "cash": 5177.22,
+        "invested": 23766.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-14",
+        "equity": 28987.22,
+        "cash": 5177.22,
+        "invested": 23810.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-17",
+        "equity": 29693.22,
+        "cash": 5177.22,
+        "invested": 24516.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-18",
+        "equity": 30955.22,
+        "cash": 5177.22,
+        "invested": 25778.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-19",
+        "equity": 28623.22,
+        "cash": 5177.22,
+        "invested": 23446.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-20",
+        "equity": 28839.22,
+        "cash": 5177.22,
+        "invested": 23662.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-21",
+        "equity": 28951.22,
+        "cash": 5177.22,
+        "invested": 23774.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-24",
+        "equity": 28549.22,
+        "cash": 5177.22,
+        "invested": 23372.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-25",
+        "equity": 29127.22,
+        "cash": 5177.22,
+        "invested": 23950.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-26",
+        "equity": 29083.22,
+        "cash": 5177.22,
+        "invested": 23906.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-27",
+        "equity": 30895.22,
+        "cash": 5177.22,
+        "invested": 25718.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-28",
+        "equity": 32389.22,
+        "cash": 5177.22,
+        "invested": 27212.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-31",
+        "equity": 32429.22,
+        "cash": 5177.22,
+        "invested": 27252.0,
+        "positions": 2
+      }
+    ],
+    "4连阳": [
+      {
+        "date": "2026-07-01",
+        "equity": 40000.0,
+        "cash": 40000.0,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-02",
+        "equity": 39834.87,
+        "cash": 5234.87,
+        "invested": 34600.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-03",
+        "equity": 37200.87,
+        "cash": 5234.87,
+        "invested": 31966.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-06",
+        "equity": 34695.87,
+        "cash": 5234.87,
+        "invested": 29461.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-07",
+        "equity": 34176.87,
+        "cash": 5234.87,
+        "invested": 28942.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-08",
+        "equity": 34042.87,
+        "cash": 5234.87,
+        "invested": 28808.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-09",
+        "equity": 36126.87,
+        "cash": 5234.87,
+        "invested": 30892.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-10",
+        "equity": 35511.87,
+        "cash": 5234.87,
+        "invested": 30277.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-13",
+        "equity": 32744.87,
+        "cash": 5234.87,
+        "invested": 27510.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-14",
+        "equity": 33007.87,
+        "cash": 5234.87,
+        "invested": 27773.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-15",
+        "equity": 30860.87,
+        "cash": 5234.87,
+        "invested": 25626.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-16",
+        "equity": 28818.87,
+        "cash": 5234.87,
+        "invested": 23584.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-17",
+        "equity": 27334.87,
+        "cash": 5234.87,
+        "invested": 22100.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-20",
+        "equity": 25124.87,
+        "cash": 5234.87,
+        "invested": 19890.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-21",
+        "equity": 26989.87,
+        "cash": 5234.87,
+        "invested": 21755.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-22",
+        "equity": 27476.87,
+        "cash": 5234.87,
+        "invested": 22242.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-23",
+        "equity": 27357.87,
+        "cash": 5234.87,
+        "invested": 22123.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-24",
+        "equity": 27573.87,
+        "cash": 5234.87,
+        "invested": 22339.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-27",
+        "equity": 29457.87,
+        "cash": 5234.87,
+        "invested": 24223.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-28",
+        "equity": 28757.87,
+        "cash": 5234.87,
+        "invested": 23523.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-29",
+        "equity": 27084.87,
+        "cash": 5234.87,
+        "invested": 21850.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-30",
+        "equity": 25114.87,
+        "cash": 5234.87,
+        "invested": 19880.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-31",
+        "equity": 24854.87,
+        "cash": 5234.87,
+        "invested": 19620.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-03",
+        "equity": 23533.87,
+        "cash": 5234.87,
+        "invested": 18299.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-04",
+        "equity": 24838.87,
+        "cash": 5234.87,
+        "invested": 19604.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-05",
+        "equity": 26424.87,
+        "cash": 5234.87,
+        "invested": 21190.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-06",
+        "equity": 27079.87,
+        "cash": 5234.87,
+        "invested": 21845.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-07",
+        "equity": 27696.87,
+        "cash": 5234.87,
+        "invested": 22462.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-10",
+        "equity": 28206.87,
+        "cash": 5234.87,
+        "invested": 22972.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-11",
+        "equity": 27703.87,
+        "cash": 5234.87,
+        "invested": 22469.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-12",
+        "equity": 28225.87,
+        "cash": 5234.87,
+        "invested": 22991.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-13",
+        "equity": 27504.87,
+        "cash": 5234.87,
+        "invested": 22270.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-14",
+        "equity": 27804.87,
+        "cash": 5234.87,
+        "invested": 22570.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-17",
+        "equity": 28991.87,
+        "cash": 5234.87,
+        "invested": 23757.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-18",
+        "equity": 29760.87,
+        "cash": 5234.87,
+        "invested": 24526.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-19",
+        "equity": 27811.87,
+        "cash": 5234.87,
+        "invested": 22577.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-20",
+        "equity": 26904.87,
+        "cash": 5234.87,
+        "invested": 21670.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-21",
+        "equity": 26892.87,
+        "cash": 5234.87,
+        "invested": 21658.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-24",
+        "equity": 26685.87,
+        "cash": 5234.87,
+        "invested": 21451.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-25",
+        "equity": 26369.87,
+        "cash": 5234.87,
+        "invested": 21135.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-26",
+        "equity": 26085.87,
+        "cash": 5234.87,
+        "invested": 20851.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-27",
+        "equity": 27233.87,
+        "cash": 5234.87,
+        "invested": 21999.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-28",
+        "equity": 26832.87,
+        "cash": 5234.87,
+        "invested": 21598.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-31",
+        "equity": 26943.87,
+        "cash": 5234.87,
+        "invested": 21709.0,
+        "positions": 2
+      }
+    ],
+    "更高": [
+      {
+        "date": "2026-07-01",
+        "equity": 40000.0,
+        "cash": 40000.0,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-02",
+        "equity": 39692.22,
+        "cash": 167.22,
+        "invested": 39525.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-03",
+        "equity": 39066.22,
+        "cash": 167.22,
+        "invested": 38899.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-06",
+        "equity": 38068.22,
+        "cash": 167.22,
+        "invested": 37901.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-07",
+        "equity": 38158.22,
+        "cash": 167.22,
+        "invested": 37991.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-08",
+        "equity": 38553.22,
+        "cash": 167.22,
+        "invested": 38386.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-09",
+        "equity": 40583.22,
+        "cash": 167.22,
+        "invested": 40416.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-10",
+        "equity": 41481.22,
+        "cash": 167.22,
+        "invested": 41314.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-13",
+        "equity": 39048.22,
+        "cash": 167.22,
+        "invested": 38881.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-14",
+        "equity": 37130.22,
+        "cash": 167.22,
+        "invested": 36963.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-15",
+        "equity": 35277.22,
+        "cash": 167.22,
+        "invested": 35110.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-16",
+        "equity": 33867.99,
+        "cash": 2275.99,
+        "invested": 31592.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-17",
+        "equity": 43174.27,
+        "cash": 2275.99,
+        "invested": 40898.28,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-20",
+        "equity": 42107.35,
+        "cash": 12352.35,
+        "invested": 29755.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-21",
+        "equity": 44382.35,
+        "cash": 12352.35,
+        "invested": 32030.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-22",
+        "equity": 44760.35,
+        "cash": 12352.35,
+        "invested": 32408.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-23",
+        "equity": 44941.35,
+        "cash": 12352.35,
+        "invested": 32589.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-24",
+        "equity": 43099.35,
+        "cash": 12352.35,
+        "invested": 30747.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-27",
+        "equity": 44814.35,
+        "cash": 12352.35,
+        "invested": 32462.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-28",
+        "equity": 45246.35,
+        "cash": 12352.35,
+        "invested": 32894.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-29",
+        "equity": 43924.35,
+        "cash": 12352.35,
+        "invested": 31572.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-30",
+        "equity": 42909.1,
+        "cash": 13229.1,
+        "invested": 29680.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-31",
+        "equity": 43820.1,
+        "cash": 13229.1,
+        "invested": 30591.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-03",
+        "equity": 44178.1,
+        "cash": 13229.1,
+        "invested": 30949.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-04",
+        "equity": 44897.1,
+        "cash": 13229.1,
+        "invested": 31668.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-05",
+        "equity": 45839.1,
+        "cash": 13229.1,
+        "invested": 32610.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-06",
+        "equity": 47561.1,
+        "cash": 13229.1,
+        "invested": 34332.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-07",
+        "equity": 46958.1,
+        "cash": 13229.1,
+        "invested": 33729.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-10",
+        "equity": 46787.1,
+        "cash": 13229.1,
+        "invested": 33558.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-11",
+        "equity": 47848.1,
+        "cash": 13229.1,
+        "invested": 34619.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-12",
+        "equity": 48892.1,
+        "cash": 13229.1,
+        "invested": 35663.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-13",
+        "equity": 49304.1,
+        "cash": 13229.1,
+        "invested": 36075.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-14",
+        "equity": 48597.1,
+        "cash": 13229.1,
+        "invested": 35368.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-17",
+        "equity": 49120.1,
+        "cash": 13229.1,
+        "invested": 35891.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-18",
+        "equity": 47978.08,
+        "cash": 12849.08,
+        "invested": 35129.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-19",
+        "equity": 45073.08,
+        "cash": 12849.08,
+        "invested": 32224.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-20",
+        "equity": 46398.08,
+        "cash": 12849.08,
+        "invested": 33549.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-21",
+        "equity": 45338.08,
+        "cash": 12849.08,
+        "invested": 32489.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-24",
+        "equity": 46006.08,
+        "cash": 12849.08,
+        "invested": 33157.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-25",
+        "equity": 46570.08,
+        "cash": 12849.08,
+        "invested": 33721.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-26",
+        "equity": 46967.08,
+        "cash": 12849.08,
+        "invested": 34118.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-27",
+        "equity": 47137.08,
+        "cash": 12849.08,
+        "invested": 34288.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-28",
+        "equity": 46233.08,
+        "cash": 12849.08,
+        "invested": 33384.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-31",
+        "equity": 45320.08,
+        "cash": 12849.08,
+        "invested": 32471.0,
+        "positions": 3
+      }
+    ]
+  },
+  "min_buy_amount": 10000
+}

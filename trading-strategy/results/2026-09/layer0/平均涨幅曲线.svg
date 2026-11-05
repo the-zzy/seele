@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 560">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="82" y="34" font-family="Arial,sans-serif" font-size="23" font-weight="700" fill="#172033">2026-09 第 0 层：平均未来涨幅</text>
+<text x="82" y="55" font-family="Arial,sans-serif" font-size="13" fill="#667085">等权算术平均；现有名称筛选；未复权；不含交易费用</text>
+<line x1="82" y1="485.0" x2="1052" y2="485.0" stroke="#e5e7eb"/>
+<text x="72" y="489.0" text-anchor="end" font-size="12" fill="#667085">-3.3%</text>
+<line x1="82" y1="402.0" x2="1052" y2="402.0" stroke="#e5e7eb"/>
+<text x="72" y="406.0" text-anchor="end" font-size="12" fill="#667085">-2.5%</text>
+<line x1="82" y1="319.0" x2="1052" y2="319.0" stroke="#e5e7eb"/>
+<text x="72" y="323.0" text-anchor="end" font-size="12" fill="#667085">-1.8%</text>
+<line x1="82" y1="236.0" x2="1052" y2="236.0" stroke="#e5e7eb"/>
+<text x="72" y="240.0" text-anchor="end" font-size="12" fill="#667085">-1.1%</text>
+<line x1="82" y1="153.0" x2="1052" y2="153.0" stroke="#e5e7eb"/>
+<text x="72" y="157.0" text-anchor="end" font-size="12" fill="#667085">-0.4%</text>
+<line x1="82" y1="70.0" x2="1052" y2="70.0" stroke="#e5e7eb"/>
+<text x="72" y="74.0" text-anchor="end" font-size="12" fill="#667085">0.3%</text>
+<text x="82.0" y="508" text-anchor="middle" font-size="11" fill="#667085">1</text>
+<text x="405.3" y="508" text-anchor="middle" font-size="11" fill="#667085">3</text>
+<text x="728.7" y="508" text-anchor="middle" font-size="11" fill="#667085">5</text>
+<text x="1052.0" y="508" text-anchor="middle" font-size="11" fill="#667085">7</text>
+<line x1="82" y1="110.2" x2="1052" y2="110.2" stroke="#64748b" stroke-width="1.6"/>
+<polyline points="82.0,145.7 405.3,223.6 728.7,309.0 1052.0,444.8" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="82.0" cy="145.7" r="3.3" fill="#1d4ed8"/>
+<circle cx="405.3" cy="223.6" r="3.3" fill="#1d4ed8"/>
+<circle cx="728.7" cy="309.0" r="3.3" fill="#1d4ed8"/>
+<circle cx="1052.0" cy="444.8" r="3.3" fill="#1d4ed8"/>
+<text x="82.0" y="133.7" text-anchor="middle" font-size="14" font-weight="600" fill="#1d4ed8">-0.31%</text>
+<text x="405.3" y="211.6" text-anchor="middle" font-size="14" font-weight="600" fill="#1d4ed8">-0.99%</text>
+<text x="728.7" y="297.0" text-anchor="middle" font-size="14" font-weight="600" fill="#1d4ed8">-1.73%</text>
+<text x="1052.0" y="432.8" text-anchor="middle" font-size="14" font-weight="600" fill="#1d4ed8">-2.91%</text>
+<text x="567.0" y="545" text-anchor="middle" font-size="13" fill="#475467">之后第 N 个市场交易日</text>
+</svg>
