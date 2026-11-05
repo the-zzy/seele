@@ -513,11 +513,12 @@ def _calc_realized_pnl_increments(trades: List[models.PortfolioTrade]) -> dict:
     return increments
 
 
-def _rebuild_daily_data(db: Session) -> list[str]:
-    """全量重建每日持仓明细和资产汇总实体表
+def _rebuild_daily_data(db: Session, from_date: date = None) -> list[str]:
+    """重建每日持仓明细和资产汇总实体表
 
     基于交易记录和日线数据，逐日计算每只股票的持仓状态，
     写入 portfolio_daily_position 和 portfolio_daily_summary。
+    from_date 为空时全量重建；传入日期时只重建该日期及之后的数据。
 
     返回缺失日线数据的记录列表，格式: ['symbol@YYYY-MM-DD', ...]
     """
@@ -541,7 +542,9 @@ def _rebuild_daily_data(db: Session) -> list[str]:
             models.BoardDaily.code.in_(etf_codes)
         ).all()
         trade_dates.update(r[0] for r in etf_date_rows)
-    trade_dates = sorted(trade_dates)
+    trade_dates = sorted(d for d in trade_dates if from_date is None or d >= from_date)
+    if not trade_dates:
+        return []
 
     # 收盘价：stock_daily 优先，ETF 缺失日期用 board_daily 补齐
     all_dailies = stock_daily_crud.get_batch(db, symbol_list)
@@ -565,13 +568,26 @@ def _rebuild_daily_data(db: Session) -> list[str]:
             float(t.commission or 0) + float(t.stamp_tax or 0) + float(t.transfer_fee or 0)
         )
 
-    # 逐 symbol 重建每日持仓明细
+    # 逐 symbol 重建每日持仓明细。按日期滚动维护 qty/cost，避免每个交易日
+    # 反复切片历史交易。
     symbol_day_details = {s: {} for s in symbols}
     missing_data: list[str] = []
     for symbol in symbols:
         trades = sorted([t for t in all_trades if t.symbol == symbol], key=lambda x: (x.trade_date, x.id))
         daily_map = symbol_dailies.get(symbol, {})
         t_idx = 0
+        qty = 0
+        rem_cost = 0.0
+        first_rebuild_date = trade_dates[0]
+        while t_idx < len(trades) and trades[t_idx].trade_date < first_rebuild_date:
+            t = trades[t_idx]
+            if t.trade_type == 'BUY':
+                qty += t.quantity
+                rem_cost += float(t.amount)
+            else:
+                qty -= t.quantity
+                rem_cost -= float(t.amount)
+            t_idx += 1
         for d in trade_dates:
             day_buy = 0.0
             day_sell = 0.0
@@ -579,12 +595,14 @@ def _rebuild_daily_data(db: Session) -> list[str]:
                 t = trades[t_idx]
                 if t.trade_type == 'BUY':
                     day_buy += float(t.amount)
+                    qty += t.quantity
+                    rem_cost += float(t.amount)
                 else:
                     day_sell += float(t.amount)
+                    qty -= t.quantity
+                    rem_cost -= float(t.amount)
                 t_idx += 1
 
-            past_trades = [tt for tt in trades if tt.trade_date <= d]
-            qty, rem_cost = _calc_comprehensive_position(past_trades)
             avg_cost = rem_cost / qty if qty > 0 else 0
             close_price = daily_map.get(d)
             if qty > 0 and close_price is None:
@@ -604,10 +622,18 @@ def _rebuild_daily_data(db: Session) -> list[str]:
     # 汇总计算每日资产汇总
     position_items = []
     summary_items = []
-    prev_mv = 0.0
-    cumulative_pnl = 0.0
+    prev_summary = None
+    if from_date is not None:
+        prev_summary = (
+            db.query(models.PortfolioDailySummary)
+            .filter(models.PortfolioDailySummary.trade_date < from_date)
+            .order_by(models.PortfolioDailySummary.trade_date.desc())
+            .first()
+        )
+    prev_mv = float(prev_summary.total_market_value) if prev_summary else 0.0
+    cumulative_pnl = float(prev_summary.cumulative_pnl) if prev_summary else 0.0
     realized_increment_by_date = _calc_realized_pnl_increments(all_trades)
-    running_realized = 0.0
+    running_realized = float(prev_summary.realized_pnl) if prev_summary else 0.0
 
     for d in trade_dates:
         day_symbols = [s for s in symbols if symbol_day_details[s].get(d)]
@@ -676,8 +702,12 @@ def _rebuild_daily_data(db: Session) -> list[str]:
     if missing_data:
         return missing_data
 
-    portfolio_daily_position_crud.delete_all(db)
-    portfolio_daily_summary_crud.delete_all(db)
+    if from_date is None:
+        portfolio_daily_position_crud.delete_all(db)
+        portfolio_daily_summary_crud.delete_all(db)
+    else:
+        portfolio_daily_position_crud.delete_from_date(db, from_date)
+        portfolio_daily_summary_crud.delete_from_date(db, from_date)
 
     if position_items:
         portfolio_daily_position_crud.create_batch(db, position_items)
@@ -730,7 +760,10 @@ def create_trade(
             ).delete()
             portfolio_closed_crud.create(db, closed_data)
 
-    db.commit()
+    missing = _rebuild_daily_data(db, trade_date_obj)
+    if missing:
+        detail = f'持仓数据缺失日线收盘价: {", ".join(missing[:5])}' + (' 等' if len(missing) > 5 else '')
+        return {'code': 400, 'message': detail, 'data': missing}
     return success(schemas.PortfolioTradeResponse.model_validate(trade).model_dump(), message='录入成功')
 
 
@@ -808,7 +841,10 @@ def create_day_trade(
         ).delete()
         portfolio_closed_crud.create(db, closed_data)
 
-    db.commit()
+    missing = _rebuild_daily_data(db, trade_date_obj)
+    if missing:
+        detail = f'持仓数据缺失日线收盘价: {", ".join(missing[:5])}' + (' 等' if len(missing) > 5 else '')
+        return {'code': 400, 'message': detail, 'data': missing}
     return success(message='做T录入成功')
 
 
@@ -843,6 +879,7 @@ def update_trade(
     if not trade:
         raise HTTPException(status_code=404, detail='交易记录不存在')
 
+    rebuild_from = trade.trade_date
     update_data = obj_in.model_dump(exclude_unset=True)
     if update_data.get('amount') is None and update_data.get('price') and update_data.get('quantity'):
         update_data['amount'] = round(update_data['price'] * update_data['quantity'], 4)
@@ -850,6 +887,7 @@ def update_trade(
     # 日期字段统一转为 date 对象，避免后续比较时出现 str vs date 的类型错误
     if 'trade_date' in update_data:
         update_data['trade_date'] = _parse_trade_date_str(update_data['trade_date'])
+        rebuild_from = min(rebuild_from, update_data['trade_date'])
 
     # 价格合理性校验（修改了价格或日期时）
     if 'price' in update_data or 'trade_date' in update_data:
@@ -878,7 +916,7 @@ def update_trade(
         portfolio_closed_crud.create(db, closed_data)
 
     # 重建每日持仓和资产数据（内部统一 commit）
-    missing = _rebuild_daily_data(db)
+    missing = _rebuild_daily_data(db, rebuild_from)
     if missing:
         detail = f'持仓数据缺失日线收盘价: {", ".join(missing[:5])}' + (' 等' if len(missing) > 5 else '')
         return {'code': 400, 'message': detail, 'data': missing}
@@ -893,6 +931,7 @@ def delete_trade(id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail='交易记录不存在')
 
     symbol = trade.symbol
+    rebuild_from = trade.trade_date
     portfolio_trade_crud.delete(db, id)
 
     # 重新同步持仓快照
@@ -908,7 +947,7 @@ def delete_trade(id: int, db: Session = Depends(get_db)):
         portfolio_closed_crud.create(db, closed_data)
 
     # 重建每日持仓和资产数据（内部统一 commit）
-    missing = _rebuild_daily_data(db)
+    missing = _rebuild_daily_data(db, rebuild_from)
     if missing:
         detail = f'持仓数据缺失日线收盘价: {", ".join(missing[:5])}' + (' 等' if len(missing) > 5 else '')
         return {'code': 400, 'message': detail, 'data': missing}
@@ -1089,9 +1128,33 @@ def update_config(
 def get_summary(db: Session = Depends(get_db)):
     """获取资产总览统计"""
     positions = portfolio_position_crud.get_list(db)
-    closed_data = portfolio_closed_crud.get_all(db)
     config = db.query(models.PortfolioConfig).first()
     initial_capital = float(config.initial_capital) if config else 35000.0
+    latest_summary = portfolio_daily_summary_crud.get_latest(db)
+
+    if latest_summary:
+        total_invested = float(latest_summary.total_invested or 0)
+        total_market_value = float(latest_summary.total_market_value or 0)
+        total_pnl = float(latest_summary.cumulative_pnl or 0)
+        realized_pnl = float(latest_summary.realized_pnl or 0)
+        unrealized_pnl = float(latest_summary.unrealized_pnl or 0)
+
+        total_pnl_pct = total_pnl / total_invested * 100 if total_invested > 0 else None
+        total_return_pct = total_pnl / initial_capital * 100 if initial_capital > 0 else None
+
+        return success({
+            'total_invested': round(total_invested, 4),
+            'total_market_value': round(total_market_value, 4),
+            'total_pnl': round(total_pnl, 4),
+            'total_pnl_pct': round(total_pnl_pct, 4) if total_pnl_pct is not None else None,
+            'realized_pnl': round(realized_pnl, 4),
+            'unrealized_pnl': round(unrealized_pnl, 4),
+            'position_count': len(positions),
+            'initial_capital': round(initial_capital, 4),
+            'total_return_pct': round(total_return_pct, 4) if total_return_pct is not None else None,
+        })
+
+    closed_data = portfolio_closed_crud.get_all(db)
 
     total_invested = sum(float(p.avg_cost) * int(p.quantity) for p in positions)
 

@@ -18,7 +18,7 @@ from app.auth import get_current_user
 from app.config import APP_VERSION, get_settings
 from app.database import engine, Base
 from app.response import success
-from app.routes import auth, backtest, board, financial, gallery, index, market_sentiment, pickers, portfolio, stock_basic, stock_daily, stock_indicator, sync, system_log, trade_calendar, visitor_log, version
+from app.routes import auth, backtest, board, financial, gallery, index, market_sentiment, pickers, portfolio, stock_basic, stock_daily, stock_indicator, sync, system_log, trade_calendar, trading_strategy, visitor_log, version
 from app.agent.router import router as agent_router
 from app.scheduler import get_scheduler
 from app.scheduler_jobs import (
@@ -186,6 +186,7 @@ app.include_router(stock_basic.router, prefix="/api", dependencies=auth_dep)
 app.include_router(stock_daily.router, prefix="/api", dependencies=auth_dep)
 app.include_router(stock_indicator.router, prefix="/api", dependencies=auth_dep)
 app.include_router(pickers.router, prefix="/api", dependencies=auth_dep)
+app.include_router(trading_strategy.router, prefix="/api", dependencies=auth_dep)
 app.include_router(financial.router, prefix="/api", dependencies=auth_dep)
 app.include_router(portfolio.router, prefix="/api", dependencies=auth_dep)
 app.include_router(market_sentiment.router, prefix="/api", dependencies=auth_dep)

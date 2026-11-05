@@ -57,7 +57,7 @@ def main() -> None:
         res = backtest_engine.run_until_end(
             db, run.id, task_id, on_progress=on_progress
         )
-        _log(f'run_until_end result: {json.dumps(res, ensure_ascii=False)}')
+        _log(f'run_until_end result: {json.dumps(res, ensure_ascii=False, default=str)}')
 
         # 汇总
         run = backtest_run_crud.get_by_id(db, run.id)
@@ -67,10 +67,10 @@ def main() -> None:
             'start_date': str(run.start_date),
             'end_date': str(run.end_date),
             'current_date': str(run.current_date),
-            'initial_capital': run.initial_capital,
-            'cash': run.cash,
-            'total_market_value': run.total_market_value,
-            'total_return_pct': run.total_return_pct,
+            'initial_capital': float(run.initial_capital),
+            'cash': float(run.cash),
+            'total_market_value': float(run.total_market_value),
+            'total_return_pct': float(run.total_return_pct),
             'ai_model': run.ai_model,
         }
         _log(f'SUMMARY {json.dumps(summary, ensure_ascii=False)}')

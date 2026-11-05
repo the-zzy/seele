@@ -2,14 +2,21 @@
 数据库CRUD操作模块
 """
 
+import logging
 from typing import List, Optional
 from datetime import date, datetime, timedelta
 from collections import defaultdict
-from sqlalchemy import func, and_, or_
+from sqlalchemy import case, func, and_, or_
 from sqlalchemy.orm import Session, load_only
 
 from app import models, schemas
+from app.filters import (
+    SHORT_TERM_MIN_FLOAT_MARKET_CAP,
+    apply_short_term_base_pool_filter,
+)
 from app.services import mainwave_scorer
+
+logger = logging.getLogger(__name__)
 
 
 # ==================== 持仓查询辅助 ====================
@@ -18,6 +25,259 @@ def _get_holding_symbols(db: Session) -> set:
     """获取当前持仓的所有股票代码集合"""
     rows = db.query(models.PortfolioPosition.symbol).all()
     return {r[0] for r in rows}
+
+
+def _to_float(value) -> Optional[float]:
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _smooth_boundary_series(
+    records: List[dict],
+    start_index: int,
+    window_size: int,
+    field: str,
+    mode: str,
+) -> List[Optional[float]]:
+    """生成包住 K 线高低点的平滑动态边界。"""
+    raw: List[Optional[float]] = []
+    for i in range(len(records)):
+        if i < start_index:
+            raw.append(None)
+            continue
+        start = max(start_index, i - window_size + 1)
+        end = i
+        values = [_to_float(records[j].get(field)) for j in range(start, end + 1)]
+        values = [v for v in values if v is not None]
+        if not values:
+            raw.append(None)
+        elif mode == "upper":
+            raw.append(max(values))
+        else:
+            raw.append(min(values))
+
+    smoothed: List[Optional[float]] = []
+    for i, raw_value in enumerate(raw):
+        if i < start_index or raw_value is None:
+            smoothed.append(None)
+            continue
+        start = max(start_index, i - window_size + 1)
+        end = i
+        values = [raw[j] for j in range(start, end + 1) if raw[j] is not None]
+        if not values:
+            smoothed.append(None)
+            continue
+        avg = sum(values) / len(values)
+        high = _to_float(records[i].get("high"))
+        low = _to_float(records[i].get("low"))
+        if mode == "upper":
+            smoothed.append(round(max(avg, high if high is not None else avg), 4))
+        else:
+            smoothed.append(round(min(avg, low if low is not None else avg), 4))
+    return smoothed
+
+
+def _smooth_channel_series(
+    records: List[dict],
+    start_index: int,
+    window_size: int,
+) -> tuple[List[Optional[float]], List[Optional[float]]]:
+    """一次性生成动态通道上下轨，避免过滤时重复扫描 K 线。"""
+    raw_upper: List[Optional[float]] = []
+    raw_lower: List[Optional[float]] = []
+    for i in range(len(records)):
+        if i < start_index:
+            raw_upper.append(None)
+            raw_lower.append(None)
+            continue
+        start = max(start_index, i - window_size + 1)
+        end = i
+        highs = [_to_float(records[j].get("high")) for j in range(start, end + 1)]
+        lows = [_to_float(records[j].get("low")) for j in range(start, end + 1)]
+        highs = [value for value in highs if value is not None]
+        lows = [value for value in lows if value is not None]
+        raw_upper.append(max(highs) if highs else None)
+        raw_lower.append(min(lows) if lows else None)
+
+    upper_series: List[Optional[float]] = []
+    lower_series: List[Optional[float]] = []
+    for i in range(len(records)):
+        if i < start_index:
+            upper_series.append(None)
+            lower_series.append(None)
+            continue
+        start = max(start_index, i - window_size + 1)
+        end = i
+        upper_values = [raw_upper[j] for j in range(start, end + 1) if raw_upper[j] is not None]
+        lower_values = [raw_lower[j] for j in range(start, end + 1) if raw_lower[j] is not None]
+        high = _to_float(records[i].get("high"))
+        low = _to_float(records[i].get("low"))
+        if upper_values:
+            avg_upper = sum(upper_values) / len(upper_values)
+            upper_series.append(round(max(avg_upper, high if high is not None else avg_upper), 4))
+        else:
+            upper_series.append(None)
+        if lower_values:
+            avg_lower = sum(lower_values) / len(lower_values)
+            lower_series.append(round(min(avg_lower, low if low is not None else avg_lower), 4))
+        else:
+            lower_series.append(None)
+
+    return upper_series, lower_series
+
+
+def _is_near_lower_boundary_first_bull(
+    records: List[dict],
+    lookback: int = 30,
+    window_size: int = 9,
+    max_low_distance_pct: float = 1.5,
+    max_close_distance_pct: float = 5.0,
+    max_close_channel_position: float = 0.30,
+) -> tuple[bool, Optional[dict]]:
+    """判断最近一根 K 线是否为靠近动态下轨后的第一根阳线。"""
+    if len(records) < 30:
+        return False, None
+
+    start_index = max(0, len(records) - lookback)
+    upper_series, lower_series = _smooth_channel_series(records, start_index, window_size)
+    current_idx = len(records) - 1
+    current = records[current_idx]
+    upper = upper_series[current_idx]
+    lower = lower_series[current_idx]
+    if upper is None or lower is None or lower <= 0 or upper <= lower:
+        return False, None
+
+    open_price = _to_float(current.get("open"))
+    close = _to_float(current.get("close"))
+    low = _to_float(current.get("low"))
+    if open_price is None or close is None or low is None:
+        return False, None
+
+    is_bull = close > open_price
+    channel_width = upper - lower
+    low_distance_pct = (low - lower) / lower * 100
+    close_distance_pct = (close - lower) / lower * 100
+    close_channel_position = (close - lower) / channel_width
+    near_lower = (
+        low_distance_pct <= max_low_distance_pct
+        and close_distance_pct <= max_close_distance_pct
+        and close_channel_position <= max_close_channel_position
+    )
+    if not is_bull or not near_lower:
+        return False, None
+
+    for idx in range(max(start_index, current_idx - 3), current_idx):
+        day = records[idx]
+        day_open = _to_float(day.get("open"))
+        day_close = _to_float(day.get("close"))
+        day_low = _to_float(day.get("low"))
+        day_upper = upper_series[idx]
+        day_lower = lower_series[idx]
+        if (
+            day_open is None
+            or day_close is None
+            or day_low is None
+            or day_upper is None
+            or day_lower is None
+            or day_upper <= day_lower
+            or day_lower <= 0
+        ):
+            continue
+        day_bull = day_close > day_open
+        day_low_distance_pct = (day_low - day_lower) / day_lower * 100
+        day_close_distance_pct = (day_close - day_lower) / day_lower * 100
+        day_close_channel_position = (day_close - day_lower) / (day_upper - day_lower)
+        day_near_lower = (
+            day_low_distance_pct <= max_low_distance_pct
+            and day_close_distance_pct <= max_close_distance_pct
+            and day_close_channel_position <= max_close_channel_position
+        )
+        if day_bull and day_near_lower:
+            return False, None
+
+    return True, {
+        "upper_boundary": round(upper, 2),
+        "lower_boundary": round(lower, 2),
+        "distance_pct": round(low_distance_pct, 2),
+        "close_distance_pct": round(close_distance_pct, 2),
+        "channel_position": round(close_channel_position, 4),
+        "bull_body_pct": round((close - open_price) / open_price * 100, 2) if open_price > 0 else None,
+    }
+
+
+def _has_lower_boundary_volume_confirm(
+    records: List[dict],
+    min_volume_ratio: float = 1.0,
+    volume_window: int = 5,
+) -> tuple[bool, Optional[dict]]:
+    """过滤缩量弱反抽：信号日成交量不低于前 5 日均量。"""
+    if len(records) < volume_window + 1:
+        return False, None
+
+    current_volume = _to_float(records[-1].get("volume"))
+    if current_volume is None or current_volume <= 0:
+        return False, None
+
+    previous_volumes = [
+        _to_float(record.get("volume"))
+        for record in records[-volume_window - 1:-1]
+    ]
+    previous_volumes = [value for value in previous_volumes if value is not None]
+    if len(previous_volumes) < volume_window:
+        return False, None
+
+    avg_volume = sum(previous_volumes) / len(previous_volumes)
+    if avg_volume <= 0:
+        return False, None
+
+    ratio = current_volume / avg_volume
+    return ratio >= min_volume_ratio, {
+        "volume_vs_prev5": round(ratio, 4),
+        "min_volume_ratio": min_volume_ratio,
+    }
+
+
+def _fetch_recent_daily_records(
+    db: Session,
+    symbols: List[str],
+    trade_date: str,
+    limit: int = 30,
+) -> dict:
+    if not symbols:
+        return {}
+    date_list = mainwave_scorer._get_date_list(db, trade_date, limit=limit)
+    rows = (
+        db.query(
+            models.StockDaily.symbol,
+            models.StockDaily.trade_date,
+            models.StockDaily.open,
+            models.StockDaily.high,
+            models.StockDaily.low,
+            models.StockDaily.close,
+            models.StockDaily.volume,
+        )
+        .filter(
+            models.StockDaily.symbol.in_(symbols),
+            models.StockDaily.trade_date.in_(date_list),
+        )
+        .order_by(models.StockDaily.symbol, models.StockDaily.trade_date.asc())
+        .all()
+    )
+    records_by_symbol = defaultdict(list)
+    for symbol, trade_date_value, open_price, high, low, close, volume in rows:
+        records_by_symbol[symbol].append({
+            "trade_date": str(trade_date_value),
+            "open": open_price,
+            "high": high,
+            "low": low,
+            "close": close,
+            "volume": volume,
+        })
+    return records_by_symbol
 
 
 # ==================== 股票基础数据 ====================
@@ -280,14 +540,7 @@ class StockBasicCRUD:
 
         def _apply_picker_filters(q):
             """应用选股特有的硬性门槛（不包含 trade_date）"""
-            q = q.filter(
-                models.StockBasic.market == "主板",
-                models.StockBasic.name.notlike("%ST%"),
-                models.StockBasic.symbol.notlike("300%"),
-                models.StockBasic.symbol.notlike("301%"),
-                models.StockBasic.symbol.notlike("688%"),
-                models.StockBasic.symbol.notlike("689%"),
-            )
+            q = apply_short_term_base_pool_filter(q, formatted_date)
             if query.close_max is not None:
                 q = q.filter(models.StockDaily.close <= query.close_max)
             if query.avg_turnover_min is not None:
@@ -524,6 +777,387 @@ class StockBasicCRUD:
         data_list = all_data[start:end]
 
         return data_list, total, trade_date
+
+    def get_short_term_base_pool_summary(
+        self,
+        db: Session,
+        trade_date: Optional[str] = None,
+    ) -> dict:
+        """统计短线策略第 0 层股票池。"""
+        if trade_date:
+            actual_trade_date = trade_date
+        else:
+            latest_date = (
+                db.query(func.max(models.StockDaily.trade_date))
+                .scalar()
+            )
+            actual_trade_date = str(latest_date) if latest_date else date.today().strftime("%Y-%m-%d")
+        formatted_date = actual_trade_date.replace("-", "")
+
+        base_q = (
+            db.query(models.StockDaily.symbol)
+            .join(models.StockBasic, models.StockDaily.symbol == models.StockBasic.symbol)
+            .filter(models.StockDaily.trade_date == formatted_date)
+        )
+
+        filtered_q = apply_short_term_base_pool_filter(base_q, formatted_date)
+        return {
+            "trade_date": actual_trade_date,
+            "market": "主板",
+            "exclude_st": True,
+            "exclude_delisted": True,
+            "exclude_suspended": True,
+            "min_float_market_cap": SHORT_TERM_MIN_FLOAT_MARKET_CAP,
+            "total": filtered_q.count(),
+        }
+
+    def get_short_term_base_pool_list(
+        self,
+        db: Session,
+        query: schemas.MainwavePickerQuery,
+    ) -> tuple[List[dict], int, str]:
+        """短线策略第 0 层股票池列表。"""
+        trade_date = query.trade_date
+        if not trade_date:
+            latest_date = db.query(func.max(models.StockDaily.trade_date)).scalar()
+            trade_date = str(latest_date) if latest_date else date.today().strftime("%Y-%m-%d")
+        formatted_date = trade_date.replace("-", "")
+
+        estimated_float_market_cap = (
+            models.StockDaily.amount * 100.0 / models.StockDaily.turnover / 100000000
+        )
+        pct_chg_bucket_key = case(
+            (models.StockDaily.pct_chg <= -9.9, -100),
+            (models.StockDaily.pct_chg <= -9, -99),
+            (models.StockDaily.pct_chg >= 9.9, 100),
+            (models.StockDaily.pct_chg >= 9, 99),
+            else_=func.floor(models.StockDaily.pct_chg),
+        )
+
+        q = (
+            db.query(
+                models.StockDaily,
+                models.StockBasic.name.label("stock_name"),
+                models.StockBasic.industry,
+                models.StockBasic.market,
+                models.StockBasic.area,
+                models.StockDailyIndicator.ma5,
+                models.StockDailyIndicator.ma10,
+                models.StockDailyIndicator.ma20,
+                models.StockDailyIndicator.ma30,
+                models.StockDailyIndicator.ma60,
+                models.StockDailyIndicator.vol_ma5,
+                models.StockDailyIndicator.vol_ma10,
+                models.StockDailyIndicator.amount_ma5,
+                models.StockDailyIndicator.amount_ma10,
+                models.StockDailyIndicator.turnover_ma5,
+                models.StockDailyIndicator.turnover_ma10,
+                models.StockDailyIndicator.chg_5d,
+                models.StockDailyIndicator.chg_10d,
+                estimated_float_market_cap.label("estimated_float_market_cap"),
+            )
+            .join(models.StockBasic, models.StockDaily.symbol == models.StockBasic.symbol)
+            .outerjoin(
+                models.StockDailyIndicator,
+                and_(
+                    models.StockDaily.symbol == models.StockDailyIndicator.symbol,
+                    models.StockDaily.trade_date == models.StockDailyIndicator.trade_date,
+                ),
+            )
+            .filter(models.StockDaily.trade_date == formatted_date)
+        )
+
+        min_float_market_cap = (
+            query.float_market_cap_min
+            if query.float_market_cap_min is not None
+            else SHORT_TERM_MIN_FLOAT_MARKET_CAP
+        )
+        q = apply_short_term_base_pool_filter(q, formatted_date, min_float_market_cap)
+
+        if query.symbol and query.name:
+            q = q.filter(
+                or_(
+                    models.StockBasic.symbol.like(f"%{query.symbol}%"),
+                    models.StockBasic.name.like(f"%{query.name}%"),
+                )
+            )
+        else:
+            if query.symbol:
+                q = q.filter(models.StockBasic.symbol.like(f"%{query.symbol}%"))
+            if query.name:
+                q = q.filter(models.StockBasic.name.like(f"%{query.name}%"))
+        if query.pct_chg_bucket_key is not None:
+            q = q.filter(pct_chg_bucket_key == query.pct_chg_bucket_key)
+        elif query.pct_chg_min is not None:
+            q = q.filter(models.StockDaily.pct_chg >= query.pct_chg_min)
+        if query.pct_chg_bucket_key is None and query.pct_chg_max is not None:
+            q = q.filter(models.StockDaily.pct_chg < query.pct_chg_max)
+        if query.ma_bull:
+            q = q.filter(
+                models.StockDaily.close > models.StockDailyIndicator.ma5,
+                models.StockDailyIndicator.ma5 > models.StockDailyIndicator.ma10,
+            )
+        if query.lower_boundary_first_bull:
+            q = q.filter(models.StockDaily.close > models.StockDaily.open)
+
+        sort_field = query.sort_field or "symbol"
+        field_map = {
+            "symbol": models.StockDaily.symbol,
+            "stock_name": models.StockBasic.name,
+            "name": models.StockBasic.name,
+            "close": models.StockDaily.close,
+            "amount": models.StockDaily.amount,
+            "pct_chg": models.StockDaily.pct_chg,
+            "pctChg": models.StockDaily.pct_chg,
+            "turnover": models.StockDaily.turnover,
+            "ma5": models.StockDailyIndicator.ma5,
+            "ma10": models.StockDailyIndicator.ma10,
+            "ma20": models.StockDailyIndicator.ma20,
+            "float_market_cap": estimated_float_market_cap,
+        }
+        sort_column = field_map.get(sort_field, models.StockDaily.symbol)
+        q = q.order_by(sort_column.desc() if query.sort_order == "desc" else sort_column.asc())
+
+        def _row_to_item(row):
+            (
+                daily,
+                stock_name,
+                industry,
+                market,
+                area,
+                ma5,
+                ma10,
+                ma20,
+                ma30,
+                ma60,
+                vol_ma5,
+                vol_ma10,
+                amount_ma5,
+                amount_ma10,
+                turnover_ma5,
+                turnover_ma10,
+                chg_5d,
+                chg_10d,
+                estimated_cap,
+            ) = row
+            return {
+                "id": daily.id,
+                "trade_date": str(daily.trade_date),
+                "symbol": daily.symbol,
+                "stock_name": stock_name or "",
+                "name": stock_name or "",
+                "industry": industry or "",
+                "market": market or "",
+                "area": area or "",
+                "float_market_cap": round(float(estimated_cap), 2) if estimated_cap is not None else None,
+                "open": daily.open,
+                "high": daily.high,
+                "low": daily.low,
+                "close": daily.close,
+                "volume": daily.volume,
+                "amount": daily.amount,
+                "amplitude": daily.amplitude,
+                "pct_chg": daily.pct_chg,
+                "price_change": daily.price_change,
+                "turnover": daily.turnover,
+                "ma5": ma5,
+                "ma10": ma10,
+                "ma20": ma20,
+                "ma30": ma30,
+                "ma60": ma60,
+                "vol_ma5": vol_ma5,
+                "vol_ma10": vol_ma10,
+                "amount_ma5": amount_ma5,
+                "amount_ma10": amount_ma10,
+                "turnover_ma5": turnover_ma5,
+                "turnover_ma10": turnover_ma10,
+                "chg_5d": chg_5d,
+                "chg_10d": chg_10d,
+            }
+
+        if query.lower_boundary_first_bull:
+            candidate_symbols = [
+                row[0]
+                for row in q.order_by(None)
+                .with_entities(models.StockDaily.symbol)
+                .all()
+            ]
+            records_by_symbol = _fetch_recent_daily_records(
+                db,
+                candidate_symbols,
+                formatted_date,
+            )
+            boundary_by_symbol = {}
+            volume_by_symbol = {}
+            for symbol in candidate_symbols:
+                records = records_by_symbol.get(symbol, [])
+                matched, boundary = _is_near_lower_boundary_first_bull(
+                    records
+                )
+                if matched and query.lower_boundary_volume_confirm:
+                    volume_matched, volume_signal = _has_lower_boundary_volume_confirm(records)
+                    if not volume_matched:
+                        continue
+                    volume_by_symbol[symbol] = volume_signal
+                if matched:
+                    boundary_by_symbol[symbol] = boundary
+
+            matched_symbols = list(boundary_by_symbol)
+            total = len(matched_symbols)
+            if not matched_symbols:
+                return [], 0, trade_date
+            start = (query.page_num - 1) * query.page_size
+            end = start + query.page_size
+            rows = (
+                q.filter(models.StockDaily.symbol.in_(matched_symbols))
+                .offset(start)
+                .limit(end - start)
+                .all()
+            )
+            items = []
+            for row in rows:
+                item = _row_to_item(row)
+                item["lower_boundary_signal"] = boundary_by_symbol.get(item["symbol"])
+                if item["symbol"] in volume_by_symbol:
+                    item["lower_boundary_volume_signal"] = volume_by_symbol[item["symbol"]]
+                items.append(item)
+            return items, total, trade_date
+
+        total = q.count()
+        rows = (
+            q.offset((query.page_num - 1) * query.page_size)
+            .limit(query.page_size)
+            .all()
+        )
+        items = [_row_to_item(row) for row in rows]
+
+        return items, total, trade_date
+
+    def get_short_term_pct_chg_distribution(
+        self,
+        db: Session,
+        query: schemas.MainwavePickerQuery,
+    ) -> dict:
+        """统计短线基础池的涨幅分布，每 1% 一个区间。"""
+        trade_date = query.trade_date
+        if not trade_date:
+            latest_date = db.query(func.max(models.StockDaily.trade_date)).scalar()
+            trade_date = str(latest_date) if latest_date else date.today().strftime("%Y-%m-%d")
+        formatted_date = trade_date.replace("-", "")
+
+        bucket_key = case(
+            (models.StockDaily.pct_chg <= -9.9, -100),
+            (models.StockDaily.pct_chg <= -9, -99),
+            (models.StockDaily.pct_chg >= 9.9, 100),
+            (models.StockDaily.pct_chg >= 9, 99),
+            else_=func.floor(models.StockDaily.pct_chg),
+        )
+
+        q = (
+            db.query(
+                bucket_key.label("bucket_key"),
+                func.count(models.StockDaily.id).label("stock_count"),
+            )
+            .join(models.StockBasic, models.StockDaily.symbol == models.StockBasic.symbol)
+            .filter(
+                models.StockDaily.trade_date == formatted_date,
+                models.StockDaily.pct_chg.isnot(None),
+            )
+        )
+
+        min_float_market_cap = (
+            query.float_market_cap_min
+            if query.float_market_cap_min is not None
+            else SHORT_TERM_MIN_FLOAT_MARKET_CAP
+        )
+        q = apply_short_term_base_pool_filter(q, formatted_date, min_float_market_cap)
+
+        if query.symbol and query.name:
+            q = q.filter(
+                or_(
+                    models.StockBasic.symbol.like(f"%{query.symbol}%"),
+                    models.StockBasic.name.like(f"%{query.name}%"),
+                )
+            )
+        else:
+            if query.symbol:
+                q = q.filter(models.StockBasic.symbol.like(f"%{query.symbol}%"))
+            if query.name:
+                q = q.filter(models.StockBasic.name.like(f"%{query.name}%"))
+
+        rows = (
+            q.group_by(bucket_key)
+            .order_by(bucket_key)
+            .all()
+        )
+
+        buckets = []
+        total = 0
+        for bucket_key_value, stock_count in rows:
+            key = int(bucket_key_value)
+            count = int(stock_count or 0)
+            total += count
+            if key == -100:
+                buckets.append({
+                    "bucket_key": key,
+                    "bucket_start": None,
+                    "bucket_end": -9.9,
+                    "pct_chg_min": None,
+                    "pct_chg_max": -9.9,
+                    "label": "跌停",
+                    "count": count,
+                })
+                continue
+            if key == -99:
+                buckets.append({
+                    "bucket_key": key,
+                    "bucket_start": -9.9,
+                    "bucket_end": -9,
+                    "pct_chg_min": -9.9,
+                    "pct_chg_max": -9,
+                    "label": "-9%到跌停",
+                    "count": count,
+                })
+                continue
+            if key == 99:
+                buckets.append({
+                    "bucket_key": key,
+                    "bucket_start": 9,
+                    "bucket_end": 9.9,
+                    "pct_chg_min": 9,
+                    "pct_chg_max": 9.9,
+                    "label": "9%到涨停",
+                    "count": count,
+                })
+                continue
+            if key == 100:
+                buckets.append({
+                    "bucket_key": key,
+                    "bucket_start": 9.9,
+                    "bucket_end": None,
+                    "pct_chg_min": 9.9,
+                    "pct_chg_max": None,
+                    "label": "涨停",
+                    "count": count,
+                })
+                continue
+            start = key
+            buckets.append({
+                "bucket_key": key,
+                "bucket_start": start,
+                "bucket_end": start + 1,
+                "pct_chg_min": start,
+                "pct_chg_max": start + 1,
+                "label": f"{start}%~{start + 1}%",
+                "count": count,
+            })
+
+        return {
+            "trade_date": trade_date,
+            "bucket_size": 1,
+            "total": total,
+            "list": buckets,
+        }
 
     def get_batch(self, db: Session, symbols: List[str]) -> List[models.StockBasic]:
         """批量查询"""
@@ -891,13 +1525,20 @@ class StockDailyIndicatorCRUD:
         success = 0
         failed = 0
 
+        # 只更新本批**实际提供**的列：insert_stmt.inserted 会暴露整张表的所有列，
+        # 若照单全收，未提供的列会被写成 NULL，且会在 ON DUPLICATE KEY UPDATE 里
+        # 引用一个根本没出现在字段列表中的列（MySQL 报 Unknown column 'new.xxx'）。
+        provided_keys = set()
+        for record in records:
+            provided_keys.update(record.keys())
+
         for i in range(0, total, batch_size):
             chunk = records[i:i + batch_size]
             try:
                 upsert_stmt = insert(models.StockDailyIndicator).values(chunk)
                 update_dict = {
                     k: upsert_stmt.inserted[k]
-                    for k in upsert_stmt.inserted.keys()
+                    for k in provided_keys
                     if k not in ("id", "symbol", "trade_date", "created_at", "updated_at")
                 }
                 upsert_stmt = upsert_stmt.on_duplicate_key_update(**update_dict)
@@ -1106,6 +1747,13 @@ class PortfolioDailyPositionCRUD:
         db.query(models.PortfolioDailyPosition).delete()
         return True
 
+    def delete_from_date(self, db: Session, from_date: date) -> bool:
+        """删除指定日期及之后的每日持仓明细（调用方需统一 commit）"""
+        db.query(models.PortfolioDailyPosition).filter(
+            models.PortfolioDailyPosition.trade_date >= from_date
+        ).delete(synchronize_session=False)
+        return True
+
 
 portfolio_daily_position_crud = PortfolioDailyPositionCRUD()
 
@@ -1149,6 +1797,13 @@ class PortfolioDailySummaryCRUD:
     def delete_all(self, db: Session) -> bool:
         """清空全部记录（调用方需在同一事务中统一 commit）"""
         db.query(models.PortfolioDailySummary).delete()
+        return True
+
+    def delete_from_date(self, db: Session, from_date: date) -> bool:
+        """删除指定日期及之后的每日资产汇总（调用方需统一 commit）"""
+        db.query(models.PortfolioDailySummary).filter(
+            models.PortfolioDailySummary.trade_date >= from_date
+        ).delete(synchronize_session=False)
         return True
 
 
