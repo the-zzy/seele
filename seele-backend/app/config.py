@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     db_user: str = "root"
     db_password: str = ""
     db_name: str = "seele"
+    db_ssh_target: Optional[str] = None
+    db_ssh_db_host: str = "127.0.0.1"
 
     # 应用配置
     app_host: str = "0.0.0.0"

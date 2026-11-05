@@ -107,9 +107,28 @@ class MainwavePickerQuery(StockBasicQuery):
     trade_date: Optional[str] = Field(None, description="交易日期(YYYY-MM-DD)")
     float_market_cap_min: Optional[float] = Field(None, description="流通市值最小值(亿元)")
     close_max: Optional[float] = Field(None, description="收盘价最大值")
+    pct_chg_bucket_key: Optional[int] = Field(None, description="涨幅分布桶编号")
+    pct_chg_min: Optional[float] = Field(None, description="涨幅最小值(%)")
+    pct_chg_max: Optional[float] = Field(None, description="涨幅最大值(%)")
     avg_turnover_min: Optional[float] = Field(None, description="10日平均换手率最小值(%)")
     avg_amount_min: Optional[float] = Field(None, description="10日平均成交额最小值(元)")
     ma_bull: Optional[bool] = Field(None, description="均线多头排列")
+    lower_boundary_first_bull: bool = Field(default=False, description="靠近动态下轨的第一根阳线")
+    lower_boundary_volume_confirm: bool = Field(default=False, description="下轨首阳量能确认")
+
+
+class VolatilityUniverseQuery(StockBasicQuery):
+    """波动策略第一层股票列表，日线字段取指定交易日。"""
+    trade_date: Optional[str] = Field(None, description="交易日期 YYYY-MM-DD，默认最新日线日期")
+    symbols: Optional[List[str]] = Field(None, description="在第一层股票池内进一步限定代码")
+
+
+class VolatilityLayer3Query(BaseModel):
+    """第一层股票池的重复小振幅过滤。"""
+    start_date: date
+    end_date: date
+    max_leg_pct: float = Field(default=10.0, gt=0, le=100)
+    consecutive_legs: int = Field(default=3, ge=2, le=10)
 
 
 class MainwaveDetectQuery(BaseModel):

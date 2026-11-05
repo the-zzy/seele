@@ -549,6 +549,36 @@ class VisitorLog(Base):
     }
 
 
+class StockPoolMonthly(Base):
+    """月度 L1 股票池成员快照表
+
+    口径见 docs/strategy-v3.md §2：沪深主板 + 非 ST/ＳＴ/退 + 快照日有日线
+    + 快照日换手率 > 2% + 估算流通市值 > 200 亿元；快照日 = 每月第一个交易日，
+    整月固定。回测直接 JOIN 本表即可拿到「每月满足条件的那几百只」，
+    无需再读 tmp/pool_*.csv。
+    """
+    __tablename__ = 'stock_pool_monthly'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    ym = Column(String(7), nullable=False, comment='月份 YYYY-MM')
+    snap_date = Column(Date, nullable=False, comment='快照日（当月第一个交易日）')
+    symbol = Column(String(20), nullable=False, comment='股票代码')
+    name = Column(String(100), comment='股票名称（当前名称，存在时点偏差）')
+    close = Column(Numeric(18, 4), comment='快照日收盘价')
+    turnover = Column(Numeric(18, 4), comment='快照日换手率(%)')
+    amount = Column(Numeric(18, 4), comment='快照日成交额(元)')
+    est_cap_yi = Column(Numeric(18, 4), comment='估算流通市值(亿元) = amount*100/turnover/1e8')
+    created_at = Column(TIMESTAMP, server_default=func.now(), comment='创建时间')
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), comment='更新时间')
+
+    __table_args__ = (
+        UniqueConstraint('ym', 'symbol', name='uq_pool_monthly_ym_symbol'),
+        Index('idx_pool_monthly_symbol', 'symbol'),
+        Index('idx_pool_monthly_snap', 'snap_date'),
+        {'mysql_collate': 'utf8mb4_unicode_ci'},
+    )
+
+
 class BacktestRun(Base):
     """回测运行表"""
     __tablename__ = 'backtest_run'
