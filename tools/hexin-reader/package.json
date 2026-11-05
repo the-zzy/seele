@@ -1,0 +1,11 @@
+{
+  "name": "hexin-reader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test reader.test.mjs"
+  },
+  "dependencies": {
+    "jpeg-js": "0.4.4"
+  }
+}
