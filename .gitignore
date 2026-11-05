@@ -11,3 +11,5 @@ UPGRADE.md
 
 # 本机连接配置（含连接目标，不入库）
 db-ops/dbsh.conf
+__pycache__/
+*.pyc
