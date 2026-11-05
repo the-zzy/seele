@@ -229,18 +229,22 @@ const navItems = computed(() => {
     .sort((a, b) => (a.meta.navOrder || 99) - (b.meta.navOrder || 99))
 
   const groupMap = new Map()
+  const primaryItems = []
   const singles = []
 
   for (const r of routes) {
     const number = r.meta?.hero?.number || ''
     if (r.meta.group) {
       if (!groupMap.has(r.meta.group)) {
-        groupMap.set(r.meta.group, {
+        const group = {
           type: 'group',
           key: r.meta.group,
           name: r.meta.group,
-          children: []
-        })
+          children: [],
+          order: r.meta.navOrder || 99
+        }
+        groupMap.set(r.meta.group, group)
+        primaryItems.push(group)
       }
       groupMap.get(r.meta.group).children.push({
         path: r.path,
@@ -248,17 +252,20 @@ const navItems = computed(() => {
         number
       })
     } else {
-      singles.push({
+      const item = {
         type: 'single',
         path: r.path,
         name: r.meta.title || r.name,
-        number
-      })
+        number,
+        order: r.meta.navOrder || 99
+      }
+      if (r.meta.navPlacement === 'primary') primaryItems.push(item)
+      else singles.push(item)
     }
   }
 
-  // 分组在前、独立页在后，编号与页面标题栏同源（route.meta.hero.number）
-  const result = [...groupMap.values(), ...singles]
+  // 策略独立页可插入分组之间；其余独立页仍排在分组之后。
+  const result = [...primaryItems.sort((a, b) => a.order - b.order), ...singles]
 
   for (const item of result) {
     if (item.type === 'group') {

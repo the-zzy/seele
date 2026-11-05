@@ -35,17 +35,47 @@ export const stockDailyApi = {
    * @param {string} startDate - 开始日期 (YYYY-MM-DD)
    * @param {string} endDate - 结束日期 (YYYY-MM-DD)
    * @param {number} threshold - 涨幅阈值百分比，默认 2.0
+   * @param {Object} extra - 额外筛选参数（min_turnover/min_amount/exclude_cyb 等）
    * @returns {Promise<Object>} - {start_date, end_date, threshold, list}
    */
-  getPctChgDistribution (startDate, endDate, threshold = 2.0) {
+  getPctChgDistribution (startDate, endDate, threshold = 2.0, extra = {}) {
     return request({
       url: '/market/sentiment/daily',
       method: 'get',
       params: {
         start_date: startDate,
         end_date: endDate,
-        threshold
+        threshold,
+        ...extra
       }
+    })
+  },
+
+  /**
+   * 查询日期范围内每个交易日的涨停/跌停家数统计
+   * @param {string} startDate - 开始日期 (YYYY-MM-DD)
+   * @param {string} endDate - 结束日期 (YYYY-MM-DD)
+   * @returns {Promise<Object>} - {start_date, end_date, list: [{trade_date, limit_up_count, limit_down_count}]}
+   */
+  getLimitDaily (startDate, endDate) {
+    return request({
+      url: '/market/sentiment/limit-daily',
+      method: 'get',
+      params: { start_date: startDate, end_date: endDate }
+    })
+  },
+
+  /**
+   * 查询指定交易日的涨停股/跌停股明细（日线数据表格）
+   * @param {string} tradeDate - 交易日期 (YYYY-MM-DD)
+   * @param {Object} query - 额外筛选（exclude_st/exclude_cyb/exclude_kcb/exclude_bse/keyword）
+   * @returns {Promise<Object>} - {trade_date, prev_trade_date, limit_up_count, limit_down_count, limit_up_list, limit_down_list}
+   */
+  getLimitStocks (tradeDate, query = {}) {
+    return request({
+      url: '/market/sentiment/limit-stocks',
+      method: 'get',
+      params: { trade_date: tradeDate, ...query }
     })
   },
 
@@ -76,6 +106,82 @@ export const stockDailyApi = {
   getMainwavePicker (params = {}) {
     return request({
       url: '/stock/daily/mainwave-picker',
+      method: 'post',
+      data: {
+        page_num: 1,
+        page_size: 10,
+        sort_field: 'symbol',
+        sort_order: 'asc',
+        ...params
+      }
+    })
+  },
+
+  /**
+   * 短线策略第 0 层基础股票池统计
+   * @param {string} tradeDate - 交易日期 (YYYY-MM-DD)，为空则使用最新交易日
+   * @returns {Promise<Object>}
+   */
+  getShortTermBasePoolSummary (tradeDate) {
+    return request({
+      url: '/stock/daily/short-term-base-pool/summary',
+      method: 'get',
+      params: tradeDate ? { trade_date: tradeDate } : {}
+    })
+  },
+
+  /**
+   * 短线策略第 0 层基础股票池列表
+   * @param {Object} params - 查询参数
+   * @returns {Promise<Object>}
+   */
+  getShortTermBasePool (params = {}) {
+    return request({
+      url: '/stock/daily/short-term-base-pool',
+      method: 'post',
+      data: {
+        page_num: 1,
+        page_size: 10,
+        sort_field: 'symbol',
+        sort_order: 'asc',
+        ...params
+      }
+    })
+  },
+
+  /** 波动策略 6.1：沪深主板非 ST 股票，附指定交易日日线 */
+  getVolatilityUniverse (params = {}) {
+    return request({
+      url: '/stock/daily/volatility/universe',
+      method: 'post',
+      data: {
+        page_num: 1,
+        page_size: 10,
+        sort_field: 'symbol',
+        sort_order: 'asc',
+        ...params
+      }
+    })
+  },
+
+  /** 波动策略第三层：第一层股票池的连续小振幅过滤 */
+  getVolatilityLayer3 (params) {
+    return request({
+      url: '/stock/daily/volatility/layer-3',
+      method: 'post',
+      timeout: 120000,
+      data: params
+    })
+  },
+
+  /**
+   * 短线基础池涨幅分布，每 1% 一个区间
+   * @param {Object} params - 查询参数
+   * @returns {Promise<Object>}
+   */
+  getShortTermPctChgDistribution (params = {}) {
+    return request({
+      url: '/stock/daily/short-term-pct-chg-distribution',
       method: 'post',
       data: {
         page_num: 1,

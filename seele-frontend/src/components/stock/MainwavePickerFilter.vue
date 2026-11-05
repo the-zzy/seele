@@ -3,7 +3,14 @@ import { ref } from 'vue'
 
 const props = defineProps({
   modelValue: { type: Object, default: () => ({}) },
-  showSymbol: { type: Boolean, default: true }
+  showSymbol: { type: Boolean, default: true },
+  showName: { type: Boolean, default: true },
+  showTradeDate: { type: Boolean, default: true },
+  showMarketCap: { type: Boolean, default: true },
+  showClose: { type: Boolean, default: true },
+  showTurnover: { type: Boolean, default: true },
+  showAmount: { type: Boolean, default: true },
+  showMaBull: { type: Boolean, default: true }
 })
 
 const emit = defineEmits(['update:modelValue', 'search', 'reset'])
@@ -42,7 +49,7 @@ function onReset () {
         <span class="chevron" :class="{ open: !collapsed }">▾</span>
       </span>
     </div>
-    <label class="field">
+    <label v-if="showName" class="field">
       <span class="field-label">名称</span>
       <input
         :value="modelValue.name"
@@ -52,7 +59,7 @@ function onReset () {
         @keyup.enter="onSearch"
       />
     </label>
-    <label class="field">
+    <label v-if="showTradeDate" class="field">
       <span class="field-label">交易日</span>
       <input
         :value="modelValue.tradeDate"
@@ -60,7 +67,7 @@ function onReset () {
         type="date"
       />
     </label>
-    <label class="field">
+    <label v-if="showMarketCap" class="field">
       <span class="field-label">市值≥(亿)</span>
       <input
         :value="modelValue.floatMarketCapMin"
@@ -70,7 +77,7 @@ function onReset () {
         @keyup.enter="onSearch"
       />
     </label>
-    <label class="field">
+    <label v-if="showClose" class="field">
       <span class="field-label">股价≤(元)</span>
       <input
         :value="modelValue.closeMax"
@@ -80,7 +87,7 @@ function onReset () {
         @keyup.enter="onSearch"
       />
     </label>
-    <label class="field">
+    <label v-if="showTurnover" class="field">
       <span class="field-label">换手≥(%)</span>
       <input
         :value="modelValue.avgTurnoverMin"
@@ -90,7 +97,7 @@ function onReset () {
         @keyup.enter="onSearch"
       />
     </label>
-    <label class="field">
+    <label v-if="showAmount" class="field">
       <span class="field-label">成交额≥(亿)</span>
       <input
         :value="modelValue.avgAmountMin"
@@ -100,7 +107,7 @@ function onReset () {
         @keyup.enter="onSearch"
       />
     </label>
-    <label class="field checkbox-field">
+    <label v-if="showMaBull" class="field checkbox-field">
       <span class="field-label">均线多头</span>
       <input
         :checked="modelValue.maBull"

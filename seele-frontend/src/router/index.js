@@ -4,6 +4,7 @@ import StockListView from '../views/StockListView.vue'
 import StockIndicatorView from '../views/StockIndicatorView.vue'
 import StockBasicView from '../views/StockBasicView.vue'
 import StockKLineView from '../views/StockKLineView.vue'
+import TrendChannelView from '../views/TrendChannelView.vue'
 import ChgDistributionView from '../views/ChgDistributionView.vue'
 import LimitStocksView from '../views/LimitStocksView.vue'
 import PortfolioView from '../views/PortfolioView.vue'
@@ -12,6 +13,10 @@ import KLineTrainView from '../views/KLineTrainView.vue'
 import MainwaveView from '../views/MainwaveView.vue'
 import MainwavePickerView from '../views/MainwavePickerView.vue'
 import MainwaveScorerView from '../views/MainwaveScorerView.vue'
+import ShortTermBasePoolView from '../views/ShortTermBasePoolView.vue'
+import TradingStrategyView from '../views/TradingStrategyView.vue'
+import ShortTermPctChgDistributionView from '../views/ShortTermPctChgDistributionView.vue'
+import VolatilityUniverseView from '../views/VolatilityUniverseView.vue'
 import StockFinancialView from '../views/StockFinancialView.vue'
 import FinancialListView from '../views/FinancialListView.vue'
 import SyncJobLogView from '../views/SyncJobLogView.vue'
@@ -32,7 +37,7 @@ const routes = [
       navOrder: 5,
       section: '主页',
       hero: {
-        number: '5',
+        number: '8',
         section: '主页',
         title: '图库管理'
       }
@@ -173,7 +178,7 @@ const routes = [
       navOrder: 40,
       section: '资产',
       hero: {
-        number: '7',
+        number: '10',
         section: '资产',
         description: '录入买入与卖出记录，自动计算每日盈亏与总收益，支持多维度图表分析。',
         meta: '个人持仓'
@@ -190,7 +195,7 @@ const routes = [
       navOrder: 41,
       section: '资产',
       hero: {
-        number: '8',
+        number: '11',
         section: '资产',
         description: '选择起始日期，让 AI 在每个交易日基于历史 K 线决定买卖，支持手动步进与自动运行。',
         meta: 'AI 回测'
@@ -207,7 +212,7 @@ const routes = [
       navOrder: 42,
       section: '资产',
       hero: {
-        number: '9',
+        number: '12',
         section: '资产',
         description: '随机抽取历史K线，隐藏未来走势，练习只看裸K线的买卖判断。最后显示日期之后保留至少 30 个交易日。',
         meta: '裸K线训练'
@@ -281,6 +286,92 @@ const routes = [
     redirect: '/mainwave/scorer'
   },
   {
+    path: '/short-term/strategy',
+    name: 'trading-strategy',
+    component: TradingStrategyView,
+    meta: {
+      title: '四层策略池',
+      nav: true,
+      navOrder: 61.5,
+      navPlacement: 'primary',
+      section: '交易策略',
+      hero: {
+        number: '6',
+        section: '交易策略',
+        title: '四层策略池',
+        description: '按四层条件筛出最终形态，按连续阳线天数分组；组内综合评分排名，默认给出前 3 只买入候选。',
+        meta: '连阳分组 · 评分'
+      }
+    }
+  },
+  {
+    path: '/short-term/base-pool',
+    name: 'short-term-base-pool',
+    component: ShortTermBasePoolView,
+    meta: {
+      title: '基础池',
+      nav: true,
+      navOrder: 60,
+      group: '短线选股策略',
+      hero: {
+        number: '5.1',
+        section: '短线选股策略',
+        title: '短线基础池',
+        description: '短线策略的第一层过滤：主板、非ST、非退市、未停牌，并按交易日换手率与成交额筛出可交易标的。双击行跳转K线图。',
+        meta: '基础过滤'
+      }
+    }
+  },
+  {
+    path: '/short-term/pct-chg-distribution',
+    name: 'short-term-pct-chg-distribution',
+    component: ShortTermPctChgDistributionView,
+    meta: {
+      title: '涨幅分布',
+      nav: true,
+      navOrder: 61,
+      group: '短线选股策略',
+      hero: {
+        number: '5.2',
+        section: '短线选股策略',
+        title: '涨幅分布',
+        description: '沿用短线基础池过滤条件，按涨幅每 1% 一个区间统计股票数量。',
+        meta: '分布观察'
+      }
+    }
+  },
+  {
+    path: '/short-term',
+    redirect: '/short-term/base-pool'
+  },
+  {
+    path: '/volatility/universe',
+    name: 'volatility-universe',
+    component: VolatilityUniverseView,
+    meta: {
+      title: '第一层股票',
+      nav: true,
+      navOrder: 62,
+      group: '波动策略',
+      hero: {
+        number: '7.1',
+        section: '波动策略',
+        title: '第一层股票',
+        description: '沪深主板、非 ST 的全部股票。指定观察区间后双击股票，在 K 线上查看该区间的价格极值。',
+        meta: '股票范围'
+      }
+    }
+  },
+  {
+    // 旧地址仍可能留在浏览器历史中；统一回到股票范围页内勾选过滤。
+    path: '/volatility/layer-3',
+    redirect: to => ({ path: '/volatility/universe', query: to.query })
+  },
+  {
+    path: '/volatility',
+    redirect: '/volatility/universe'
+  },
+  {
     path: '/sync-jobs',
     name: 'sync-jobs',
     component: SyncJobLogView,
@@ -290,7 +381,7 @@ const routes = [
       navOrder: 90,
       section: '系统',
       hero: {
-        number: '10',
+        number: '13',
         section: '系统管理',
         description: '查看定时任务和手动任务的最近执行记录及状态统计。',
         meta: '任务日志'
@@ -307,7 +398,7 @@ const routes = [
       navOrder: 91,
       section: '系统',
       hero: {
-        number: '11',
+        number: '14',
         section: '系统管理',
         description: '查看系统错误、操作审计及同步任务最新状态。',
         meta: '日志中心'
@@ -319,6 +410,12 @@ const routes = [
     name: 'stock-kline',
     component: StockKLineView,
     meta: { title: 'K线图' }
+  },
+  {
+    path: '/trend-channel/:symbol',
+    name: 'trend-channel',
+    component: TrendChannelView,
+    meta: { title: '动态边界' }
   },
   {
     path: '/financial/:symbol',
@@ -336,7 +433,7 @@ const routes = [
       navOrder: 100,
       section: '智能助手',
       hero: {
-        number: '12',
+        number: '15',
         section: '智能助手'
       }
     }
@@ -351,7 +448,7 @@ const routes = [
       navOrder: 35,
       section: '市场数据',
       hero: {
-        number: '6',
+        number: '9',
         section: '市场数据',
         meta: '板块索引'
       }
