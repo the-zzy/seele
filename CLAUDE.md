@@ -78,6 +78,15 @@ finally:
 
 ---
 
+## 数据库查询工具（dbsh）
+
+- 项目内查询/执行 SQL **统一使用** `db-ops/dbsh.py`（Windows 可用 `db-ops/dbsh.cmd` 或根目录 `dbsh.cmd`），不要在临时脚本里手写裸 SQL 连接去查数
+- 本地库已废弃，连接配置（含密码）固化在 `db-ops/dbsh.conf`（gitignore），默认直连远程库，日常直接 `python db-ops/dbsh.py` 即可
+- 支持三种模式：交互式 REPL、`-e "SQL"` 单条、SQL 文件；`--dry-run` 预演不连库；非只读语句执行前会确认
+- 用法详见 [`db-ops/dbsh.md`](db-ops/dbsh.md)；迁移脚本执行仍用 `db-ops/run_migrations.py`
+
+---
+
 ## 前后端接口规范
 
 ### 异步任务端点调用一致性
