@@ -78,6 +78,7 @@ const displayMeta = computed(() => props.meta || heroMeta.value.meta || '')
 .hero-meta {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-family: var(--font-mono);
   font-size: 10px;
@@ -122,6 +123,10 @@ const displayMeta = computed(() => props.meta || heroMeta.value.meta || '')
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+
+  @media (max-width: 900px) {
+    white-space: normal;
+  }
 }
 
 .hero-actions {

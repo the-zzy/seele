@@ -470,8 +470,10 @@ onMounted(() => {
   }
 }
 
-@media (max-width: 960px) {
+@media (min-width: 769px) and (max-width: 960px) {
   .fin-cards { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 960px) {
   .charts-row { grid-template-columns: 1fr; }
 }
 </style>

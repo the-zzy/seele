@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/common/PageHero.vue'
 import StockFilterPanel from '@/components/stock/StockFilterPanel.vue'
@@ -117,8 +117,12 @@ function setTabRef (element, index) {
   if (element) tabRefs.value[index] = element
 }
 
+window.addEventListener('resize', updateIndicator)
+onUnmounted(() => window.removeEventListener('resize', updateIndicator))
+
 watch(activeStreak, () => nextTick(updateIndicator))
 watch(bullCounts, counts => {
+  nextTick(updateIndicator)
   if (counts[streakKey(activeStreak.value)]) return
   const first = streakGroups.find(group => counts[streakKey(group.value)] > 0)
   if (first) {

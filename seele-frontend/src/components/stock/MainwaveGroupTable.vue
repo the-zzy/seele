@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, nextTick, onMounted, toRef } from 'vue'
+import { computed, ref, watch, nextTick, onMounted, onUnmounted, toRef } from 'vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFixedRows } from '@/composables/useFixedRows'
 import MobileCardList from '@/components/common/MobileCardList.vue'
@@ -105,7 +105,11 @@ watch(activeLayer, () => {
   }
   nextTick(updateIndicator)
 })
-onMounted(() => nextTick(updateIndicator))
+onMounted(() => {
+  nextTick(updateIndicator)
+  window.addEventListener('resize', updateIndicator)
+})
+onUnmounted(() => window.removeEventListener('resize', updateIndicator))
 
 const currentGroup = computed(() => {
   const group = groups.value[activeLayer.value] || []
@@ -142,6 +146,8 @@ const currentGroup = computed(() => {
 })
 
 const pageNum = computed(() => pageState.value[activeLayer.value]?.pageNum || 1)
+
+watch(currentGroup, () => nextTick(updateIndicator))
 
 const paginatedGroup = computed(() => {
   const start = (pageNum.value - 1) * pageSize.value

@@ -81,6 +81,7 @@ const emit = defineEmits(['confirm', 'cancel'])
 .confirm-card {
   position: relative;
   width: min(460px, calc(100vw - 40px));
+  box-sizing: border-box;
   overflow: hidden;
   padding: 28px;
   border: 1px solid rgba(59, 130, 246, 0.18);

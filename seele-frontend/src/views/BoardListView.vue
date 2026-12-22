@@ -640,11 +640,17 @@ onMounted(async () => {
 
     .date-hint {
       width: 100%;
+      flex-basis: 100%;
       font-size: 10px;
+    }
+
+    .date-group {
+      flex-wrap: wrap;
     }
 
     .date-input {
       flex: 1;
+      min-width: 0;
       min-height: var(--touch-target);
     }
   }
