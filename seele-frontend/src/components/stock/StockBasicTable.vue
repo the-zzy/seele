@@ -116,7 +116,7 @@ function onRowClick (item) {
             </div>
             <div class="card-field wide">
               <span class="field-label">板块</span>
-              <span class="field-value">
+              <span class="field-value sector-value">
                 <router-link v-for="b in item.sectorLevels" :key="b.level" :to="{ name: 'board-detail', params: { code: b.code } }" class="board-tag" :title="b.quoted_at || ''" @click.stop>
                   {{ b.level }}级 {{ b.name }} <b :class="getYoyClass(b.change_pct)">{{ formatPercent(b.change_pct) }}</b>
                 </router-link>
@@ -272,6 +272,15 @@ function onRowClick (item) {
 }
 
 .board-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sector-value {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;

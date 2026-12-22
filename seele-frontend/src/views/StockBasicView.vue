@@ -199,10 +199,18 @@ onMounted(() => {
   overflow: hidden;
 
   @media (max-width: 768px) {
+    height: auto;
+    min-height: 100%;
     padding: 4px 16px 12px;
+    overflow: visible;
+
+    :deep(.table-section) {
+      flex: none;
+      overflow: visible;
+    }
   }
 }
-.sector-actions { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 12px; }
+.sector-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0; font-size: 12px; }
 .sector-actions button { padding: 6px 12px; border: 1px solid var(--rule); border-radius: 4px; color: var(--text-primary); background: var(--bg-tertiary); cursor: pointer; }
 .sector-actions button:disabled { opacity: .5; cursor: wait; }
 </style>

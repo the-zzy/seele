@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/common/PageHero.vue'
 import StockFilterPanel from '@/components/stock/StockFilterPanel.vue'
@@ -117,8 +117,12 @@ function setTabRef (element, index) {
   if (element) tabRefs.value[index] = element
 }
 
+window.addEventListener('resize', updateIndicator)
+onUnmounted(() => window.removeEventListener('resize', updateIndicator))
+
 watch(activeStreak, () => nextTick(updateIndicator))
 watch(bullCounts, counts => {
+  nextTick(updateIndicator)
   if (counts[streakKey(activeStreak.value)]) return
   const first = streakGroups.find(group => counts[streakKey(group.value)] > 0)
   if (first) {
@@ -397,6 +401,12 @@ onMounted(async () => {
                     <span class="rank-num" :class="{ 'rank-top': item.rank <= 3 }">{{ item.rank }}</span>
                     <span class="rank-score">{{ item.score }}</span>
                   </template>
+                  <router-link
+                    v-else-if="column.key === 'symbol'"
+                    class="cell-link"
+                    :to="{ name: 'stock-kline', params: { symbol: item.symbol }, query: { name: item.name } }"
+                    @dblclick.stop
+                  >{{ cellText(item, column.key) }}</router-link>
                   <template v-else>{{ cellText(item, column.key) }}</template>
                 </td>
               </template>
@@ -796,5 +806,11 @@ onMounted(async () => {
     flex-direction: column;
     gap: 3px;
   }
+}
+.cell-link {
+  color: var(--accent);
+  text-decoration: none;
+  display: inline-block;
+  min-height: 24px;
 }
 </style>

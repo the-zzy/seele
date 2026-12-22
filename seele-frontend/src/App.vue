@@ -47,6 +47,12 @@
             class="nav-group"
             :class="{ active: item.isActive, expanded: expandedGroups.has(item.key) }"
           >
+            <button
+              type="button"
+              class="group-collapsed-btn"
+              :title="item.name"
+              @click.stop="expandFromCollapsed(item.key)"
+            >{{ item.groupNumber }}</button>
             <div class="group-head" @click.stop="toggleGroup(item.key)">
               <span class="num">{{ item.groupNumber }}</span>
               <span class="group-title">{{ item.name }}</span>
@@ -146,7 +152,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useTheme } from '@/composables/useTheme'
 import { useViewport } from '@/composables/useViewport'
@@ -213,8 +219,23 @@ function toggleGroup (groupKey) {
   setItem(EXPANDED_GROUPS_KEY, JSON.stringify([...next]))
 }
 
+function expandFromCollapsed (groupKey) {
+  sidebarCollapsed.value = false
+  setItem(SIDEBAR_COLLAPSED_KEY, '0')
+  if (!expandedGroups.value.has(groupKey)) {
+    const next = new Set(expandedGroups.value)
+    next.add(groupKey)
+    expandedGroups.value = next
+    setItem(EXPANDED_GROUPS_KEY, JSON.stringify([...next]))
+  }
+}
+
 router.afterEach(() => {
   drawerVisible.value = false
+})
+
+watch(isMobile, (mobile) => {
+  if (!mobile) drawerVisible.value = false
 })
 
 function openAuth () {
@@ -241,6 +262,9 @@ function exitWorkspace () {
 function handleLogout () {
   removeToken()
   loggedIn.value = false
+  workspaceMode.value = false
+  removeItem(WORKSPACE_KEY)
+  router.push('/')
 }
 
 onMounted(() => {
@@ -301,10 +325,33 @@ const navItems = computed(() => {
       groupNumber: String(index + 1).padStart(2, '0'),
       sections,
       children,
-      isActive: children.some((child) => child.path === route.path)
+      isActive: children.some((child) => isNavPathActive(child.path))
     }
   }).filter((item) => item.children.length > 0)
 })
+
+watch(() => route.path, () => {
+  const next = new Set(expandedGroups.value)
+  let changed = false
+  for (const item of navItems.value) {
+    if (item.isActive && !next.has(item.key)) {
+      next.add(item.key)
+      changed = true
+    }
+  }
+  if (changed) {
+    expandedGroups.value = next
+    setItem(EXPANDED_GROUPS_KEY, JSON.stringify([...next]))
+  }
+}, { immediate: true })
+
+function isNavPathActive (childPath) {
+  if (route.path === childPath) return true
+  if (childPath === '/boards') return route.path.startsWith('/boards/')
+  if (childPath === '/stock-basic') return route.path.startsWith('/kline/')
+  if (childPath === '/financial') return route.path.startsWith('/financial/')
+  return false
+}
 
 const currentTitle = computed(() => route.meta?.title || '')
 const currentSection = computed(() => {
@@ -505,6 +552,10 @@ html, body {
   .nav-group {
     margin-top: 14px;
 
+    .group-collapsed-btn {
+      display: none;
+    }
+
     &:first-child {
       margin-top: 0;
     }
@@ -659,7 +710,7 @@ html, body {
 
   .nav-fold-enter-to,
   .nav-fold-leave-from {
-    max-height: 500px;
+    max-height: 2000px;
     opacity: 1;
   }
 
@@ -893,7 +944,37 @@ html, body {
     }
 
     .nav-group {
-      display: none;
+      display: block;
+      margin-top: 8px;
+
+      &:first-child {
+        margin-top: 0;
+      }
+
+      .group-head,
+      .group-children {
+        display: none;
+      }
+
+      .group-collapsed-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        min-height: 44px;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        cursor: pointer;
+
+        &:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+        }
+      }
     }
   }
 
@@ -903,61 +984,8 @@ html, body {
 }
 
 @media (max-width: 900px) {
-  .app-layout {
-    .sidebar {
-      width: 64px;
-
-      .masthead {
-        padding: 16px 8px;
-
-        .wordmark {
-          font-size: 18px;
-          text-align: center;
-        }
-
-        .masthead-meta {
-          display: none;
-        }
-      }
-
-      .rule {
-        margin: 0 12px;
-      }
-
-      .nav-menu {
-        padding: 12px 8px;
-      }
-
-      .nav-single {
-        justify-content: center;
-        padding: 10px 4px;
-        gap: 0;
-
-        .num {
-          display: none;
-        }
-
-        .single-body {
-          display: none;
-        }
-
-        .indicator {
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-        }
-      }
-
-      .nav-group {
-        display: none;
-      }
-
-    }
-
-    .top-bar {
-      padding: 0 18px;
-    }
+  .app-layout .top-bar {
+    padding: 0 18px;
   }
 }
 </style>

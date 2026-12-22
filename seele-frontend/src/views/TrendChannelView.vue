@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEChart } from '@/composables/useEChart'
 import { useViewport } from '@/composables/useViewport'
@@ -242,12 +242,19 @@ async function loadData () {
   }
 }
 
+let lastChartArgs = null
+
+watch(isMobile, () => {
+  if (lastChartArgs) nextTick(() => initChart(...lastChartArgs))
+})
+
 function initChart (dates, data, volumes, list, channel) {
   if (!chartRef.value) return
   if (chartRef.value.clientHeight === 0) {
     requestAnimationFrame(() => initChart(dates, data, volumes, list, channel))
     return
   }
+  lastChartArgs = [dates, data, volumes, list, channel]
 
   const total = dates.length
   const defaultCount = Math.min(lookbackDays.value || 80, 120)
@@ -264,6 +271,8 @@ function initChart (dates, data, volumes, list, channel) {
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'axis',
+      confine: true,
+      triggerOn: isMobile.value ? 'click' : 'mousemove|click',
       axisPointer: { type: 'cross' },
       backgroundColor: tooltipBg,
       borderColor: tooltipBorder,
@@ -308,8 +317,8 @@ function initChart (dates, data, volumes, list, channel) {
       itemHeight: 3
     },
     grid: [
-      { left: '8%', right: '4%', top: '6%', height: isMobile.value ? '58%' : '60%' },
-      { left: '8%', right: '4%', top: isMobile.value ? '72%' : '74%', height: isMobile.value ? '16%' : '14%' }
+      { left: 8, right: isMobile.value ? 52 : 64, containLabel: true, top: '6%', height: isMobile.value ? '58%' : '60%' },
+      { left: 8, right: isMobile.value ? 52 : 64, containLabel: true, top: isMobile.value ? '72%' : '74%', height: isMobile.value ? '16%' : '14%' }
     ],
     xAxis: [
       {
@@ -711,6 +720,16 @@ onMounted(() => {
 .kline-chart {
   width: 100%;
   height: 100%;
+
+  @media (max-width: 768px) {
+    touch-action: pan-y !important;
+  }
+}
+
+.chart-frame {
+  @media (max-width: 768px) {
+    min-height: 360px;
+  }
 }
 
 .kline-loading,

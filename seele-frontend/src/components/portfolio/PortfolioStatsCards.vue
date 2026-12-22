@@ -110,6 +110,11 @@ function pnlClass (v) {
   color: var(--text-primary);
   line-height: 1.2;
 
+  @media (max-width: 768px) {
+    font-size: clamp(15px, 5vw, 20px);
+    overflow-wrap: anywhere;
+  }
+
   &.up {
     color: var(--up);
   }

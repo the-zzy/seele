@@ -12,7 +12,9 @@ button,
 input,
 select,
 textarea,
-a {
+a,
+tr,
+td {
   touch-action: manipulation;
 }
 
@@ -21,10 +23,15 @@ button,
   min-height: var(--touch-target);
 }
 
-input,
+input:not([type='checkbox']):not([type='radio']),
 select,
 textarea {
   min-height: var(--touch-target);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  min-height: 0;
 }
 
 /* Mobile input font-size to prevent iOS zoom */

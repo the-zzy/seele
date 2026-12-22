@@ -631,10 +631,12 @@ async function restoreVersion (version) {
   }
 
   .modal-panel {
-    width: 100vw;
+    width: 100%;
     max-width: 100vw;
-    height: 92vh;
-    max-height: 92vh;
+    box-sizing: border-box;
+    height: 92dvh;
+    max-height: 92dvh;
+    padding-bottom: var(--safe-bottom);
     border-radius: 12px 12px 0 0;
   }
 

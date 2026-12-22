@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEChart } from '@/composables/useEChart'
 import { useViewport } from '@/composables/useViewport'
@@ -94,11 +94,18 @@ function calculateMa (dayCount, data) {
   return result
 }
 
+let lastChartList = null
+
+watch(isMobile, () => {
+  if (lastChartList) nextTick(() => initChart(lastChartList))
+})
+
 function initChart (list) {
   if (!chartRef.value) {
     console.warn('[BoardDetail] chartRef not ready')
     return
   }
+  lastChartList = list
 
   try {
     const dates = list.map(item => item.trade_date)
@@ -126,6 +133,8 @@ function initChart (list) {
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'axis',
+        confine: true,
+        triggerOn: isMobile.value ? 'click' : 'mousemove|click',
         axisPointer: { type: 'cross' },
         backgroundColor: tooltipBg,
         borderColor: tooltipBorder,
@@ -163,8 +172,8 @@ function initChart (list) {
         itemHeight: 3
       },
       grid: [
-        { left: '8%', right: '4%', top: '6%', height: isMobile.value ? '58%' : '60%' },
-        { left: '8%', right: '4%', top: isMobile.value ? '72%' : '74%', height: isMobile.value ? '16%' : '14%' }
+        { left: 8, right: isMobile.value ? 52 : 64, containLabel: true, top: '6%', height: isMobile.value ? '58%' : '60%' },
+        { left: 8, right: isMobile.value ? 52 : 64, containLabel: true, top: isMobile.value ? '72%' : '74%', height: isMobile.value ? '16%' : '14%' }
       ],
       xAxis: [
         {
@@ -737,6 +746,10 @@ onMounted(() => {
 .kline-chart {
   width: 100%;
   height: 100%;
+
+  @media (max-width: 768px) {
+    touch-action: pan-y !important;
+  }
 }
 
 .chart-overlay {

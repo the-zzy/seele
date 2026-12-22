@@ -188,7 +188,15 @@ onMounted(() => {
   overflow: hidden;
 
   @media (max-width: 768px) {
+    height: auto;
+    min-height: 100%;
     padding: 4px 16px 12px;
+    overflow: visible;
+
+    :deep(.table-section) {
+      flex: none;
+      overflow: visible;
+    }
   }
 }
 

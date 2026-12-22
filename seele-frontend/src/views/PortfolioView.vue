@@ -293,6 +293,12 @@ function renderDailyPnlChart (list) {
   })
 }
 
+let lastPieList = null
+
+watch(isMobile, () => {
+  if (lastPieList) nextTick(() => renderPieChart(lastPieList))
+})
+
 function renderPieChart (list) {
   const initialCapital = summary.value.initial_capital || 0
   const totalPnl = summary.value.total_pnl || 0
@@ -323,6 +329,7 @@ function renderPieChart (list) {
       }
     })
   }
+  lastPieList = list
   if (!data.length) {
     pieRef.init({ series: [{ type: 'pie', data: [] }] })
     return
@@ -330,13 +337,16 @@ function renderPieChart (list) {
   pieRef.init({
     tooltip: {
       trigger: 'item',
+      confine: true,
       formatter: p => `${p.name}<br/>占总资产: ${p.percent}%`
     },
-    legend: { orient: 'vertical', right: 10, top: 'center', textStyle: { color: 'var(--text-secondary)', fontSize: 11 } },
+    legend: isMobile.value
+      ? { orient: 'horizontal', bottom: 0, left: 'center', type: 'scroll', textStyle: { color: 'var(--text-secondary)', fontSize: 11 } }
+      : { orient: 'vertical', right: 10, top: 'center', textStyle: { color: 'var(--text-secondary)', fontSize: 11 } },
     series: [{
       type: 'pie',
       radius: ['40%', '70%'],
-      center: ['40%', '50%'],
+      center: isMobile.value ? ['50%', '42%'] : ['40%', '50%'],
       data,
       label: { show: false }
     }]
@@ -613,8 +623,8 @@ onMounted(() => {
       />
       <BasePagination
         v-if="tradeTotal > 0"
-        v-model:page-num="tradePageNum"
-        v-model:page-size="tradePageSize"
+        :page-num="tradePageNum"
+        :page-size="tradePageSize"
         :total="tradeTotal"
         @update:page-num="onTradePageChange"
         @update:page-size="onTradePageSizeChange"
@@ -697,8 +707,8 @@ onMounted(() => {
       </div>
       <BasePagination
         v-if="closedTotal > 0"
-        v-model:page-num="closedPageNum"
-        v-model:page-size="closedPageSize"
+        :page-num="closedPageNum"
+        :page-size="closedPageSize"
         :total="closedTotal"
         @update:page-num="onClosedPageChange"
         @update:page-size="onClosedPageSizeChange"
@@ -735,7 +745,7 @@ onMounted(() => {
         </div>
         <div class="modal-footer">
           <button class="btn-link" @click="missingDailyModalVisible = false">关闭</button>
-          <button class="btn-primary" @click="router.push('/sync-job-log'); missingDailyModalVisible = false">去同步任务</button>
+          <button class="btn-primary" @click="router.push('/sync-jobs'); missingDailyModalVisible = false">去同步任务</button>
         </div>
       </div>
     </div>
@@ -784,7 +794,15 @@ onMounted(() => {
   overflow: auto;
 
   @media (max-width: 768px) {
+    height: auto;
+    min-height: 100%;
     padding: 4px 16px 12px;
+    overflow: visible;
+
+    :deep(.table-section) {
+      flex: none;
+      overflow: visible;
+    }
   }
 }
 
@@ -1183,6 +1201,9 @@ onMounted(() => {
   border-radius: 10px;
   width: 420px;
   max-width: 90vw;
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
   box-shadow: var(--shadow-soft);
 }
 
@@ -1242,6 +1263,8 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .form-row {
@@ -1299,6 +1322,7 @@ onMounted(() => {
 
 .missing-daily-panel {
   width: 460px;
+  max-width: calc(100vw - 32px);
 }
 
 .modal-desc {

@@ -22,7 +22,7 @@
           v-if="item.type === 'single'"
           :to="item.path"
           class="drawer-link"
-          :class="{ active: route.path === item.path }"
+          :class="{ active: isActive(item.path) }"
           @click="close"
         >
           <span class="drawer-num">{{ item.number }}</span>
@@ -41,7 +41,7 @@
                 v-if="section.direct"
                 :to="section.children[0].path"
                 class="drawer-link child-link"
-                :class="{ active: route.path === section.children[0].path }"
+                :class="{ active: isActive(section.children[0].path) }"
                 @click="close"
               >
                 <span class="drawer-num">{{ section.children[0].number }}</span>
@@ -54,7 +54,7 @@
                   :key="child.path"
                   :to="child.path"
                   class="drawer-link child-link"
-                  :class="{ active: route.path === child.path }"
+                  :class="{ active: isActive(child.path) }"
                   @click="close"
                 >
                   <span class="drawer-num">{{ child.number }}</span>
@@ -69,7 +69,7 @@
               :key="child.path"
               :to="child.path"
               class="drawer-link child-link"
-              :class="{ active: route.path === child.path }"
+              :class="{ active: isActive(child.path) }"
               @click="close"
             >
               <span class="drawer-num">{{ child.number }}</span>
@@ -104,6 +104,14 @@ const visible = computed({
 function close () {
   visible.value = false
 }
+
+function isActive (path) {
+  if (route.path === path) return true
+  if (path === '/boards') return route.path.startsWith('/boards/')
+  if (path === '/stock-basic') return route.path.startsWith('/kline/')
+  if (path === '/financial') return route.path.startsWith('/financial/')
+  return false
+}
 </script>
 
 <style scoped lang="scss">
@@ -118,7 +126,7 @@ function close () {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px var(--page-pad-x);
+  padding: calc(18px + var(--safe-top, 0px)) var(--page-pad-x) 18px;
   border-bottom: 1px solid var(--rule);
   flex-shrink: 0;
 }
@@ -138,8 +146,10 @@ function close () {
   color: var(--text-muted);
   font-size: 16px;
   cursor: pointer;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -155,7 +165,7 @@ function close () {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px 0;
+  padding: 12px 0 calc(12px + var(--safe-bottom, 0px));
 }
 
 .drawer-group {
