@@ -6,7 +6,7 @@ import logging
 from typing import List, Optional
 from datetime import date, datetime, timedelta
 from collections import defaultdict
-from sqlalchemy import case, func, and_, or_
+from sqlalchemy import case, func, and_, or_, insert
 from sqlalchemy.orm import Session, load_only
 
 from app import models, schemas
@@ -1738,9 +1738,9 @@ class PortfolioDailyPositionCRUD:
 
     def create_batch(self, db: Session, items: List[dict]) -> int:
         """批量插入（调用方需先清空表，并在同一事务中统一 commit）"""
-        db_objs = [models.PortfolioDailyPosition(**item) for item in items]
-        db.add_all(db_objs)
-        return len(db_objs)
+        for start in range(0, len(items), 1000):
+            db.execute(insert(models.PortfolioDailyPosition), items[start:start + 1000])
+        return len(items)
 
     def delete_all(self, db: Session) -> bool:
         """清空全部记录（调用方需在同一事务中统一 commit）"""
@@ -1790,9 +1790,9 @@ class PortfolioDailySummaryCRUD:
 
     def create_batch(self, db: Session, items: List[dict]) -> int:
         """批量插入（调用方需先清空表，并在同一事务中统一 commit）"""
-        db_objs = [models.PortfolioDailySummary(**item) for item in items]
-        db.add_all(db_objs)
-        return len(db_objs)
+        for start in range(0, len(items), 1000):
+            db.execute(insert(models.PortfolioDailySummary), items[start:start + 1000])
+        return len(items)
 
     def delete_all(self, db: Session) -> bool:
         """清空全部记录（调用方需在同一事务中统一 commit）"""
@@ -1921,7 +1921,12 @@ class PortfolioConfigCRUD:
         """获取配置，不存在则创建默认值（不自动 commit，由调用方统一提交）"""
         config = db.query(models.PortfolioConfig).first()
         if not config:
-            config = models.PortfolioConfig(initial_capital=35000.0)
+            config = models.PortfolioConfig(
+                initial_capital=35000.0,
+                commission_rate=0.000235,
+                stamp_tax_rate=0.0005,
+                transfer_rate=0.00001,
+            )
             db.add(config)
         return config
 
@@ -2408,7 +2413,8 @@ class BoardInfoCRUD:
         if query.category:
             filters.append(models.BoardInfo.category == query.category)
         if query.keyword:
-            filters.append(models.BoardInfo.name.like(f'%{query.keyword}%'))
+            filters.append(or_(models.BoardInfo.name.like(f'%{query.keyword}%'),
+                               models.BoardInfo.code == query.keyword))
         if filters:
             stmt = stmt.filter(and_(*filters))
 
@@ -2433,19 +2439,31 @@ class BoardInfoCRUD:
             .all()
         )
         const_cnt = {r[0]: r[1] for r in cnt_rows}
+        level_cnt_rows = (
+            db.query(models.StockSectorLevel.board_code, func.count(models.StockSectorLevel.symbol))
+            .filter(models.StockSectorLevel.board_code.in_(codes))
+            .group_by(models.StockSectorLevel.board_code).all()
+        )
+        const_cnt.update({code: count for code, count in level_cnt_rows})
 
         # 构建日线查询：指定日期则查该日期，否则取最新 10 条
-        daily_query = db.query(models.BoardDaily).filter(
-            models.BoardDaily.code.in_(codes)
-        )
+        daily_query = db.query(
+            models.BoardDaily.id.label('id'),
+            func.row_number().over(
+                partition_by=models.BoardDaily.code,
+                order_by=models.BoardDaily.trade_date.desc(),
+            ).label('rank'),
+        ).filter(models.BoardDaily.code.in_(codes))
         if query.trade_date:
             daily_query = daily_query.filter(
                 models.BoardDaily.trade_date <= query.trade_date
             )
-        daily_query = daily_query.order_by(
-            models.BoardDaily.code, models.BoardDaily.trade_date.desc()
-        )
-        all_dailies = daily_query.all()
+        ranked = daily_query.subquery()
+        all_dailies = (db.query(models.BoardDaily)
+                       .join(ranked, models.BoardDaily.id == ranked.c.id)
+                       .filter(ranked.c.rank <= 10)
+                       .order_by(models.BoardDaily.code, models.BoardDaily.trade_date.desc())
+                       .all())
 
         daily_by_code = defaultdict(list)
         for d in all_dailies:

@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from qiniu import Auth, put_data, BucketManager, build_batch_delete
+from qiniu import Auth, put_data, BucketManager
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -27,8 +27,8 @@ PREFIX = 'photo/'
 
 def _get_qiniu_auth():
     settings = get_settings()
-    if not settings.qiniu_access_key or not settings.qiniu_secret_key:
-        raise HTTPException(status_code=500, detail='七牛云配置未就绪')
+    if not settings.qiniu_access_key or not settings.qiniu_secret_key or not settings.qiniu_bucket:
+        raise HTTPException(status_code=500, detail='七牛云配置未就绪：请检查 Access Key、Secret Key 和 Bucket')
     return Auth(settings.qiniu_access_key, settings.qiniu_secret_key)
 
 
@@ -43,7 +43,14 @@ def _get_cdn_url(key):
     return f'{domain}/{key}'
 
 
-@router.get('/images')
+@router.get('/public-images')
+def list_public_images(db: Session = Depends(get_db)):
+    """公开影像墙只暴露展示所需字段。"""
+    images = db.query(models.GalleryImage).order_by(models.GalleryImage.created_at.desc()).all()
+    return list_success([{'id': img.id, 'url_path': img.url_path} for img in images])
+
+
+@router.get('/images', dependencies=[Depends(get_current_user)])
 def list_images(db: Session = Depends(get_db)):
     """获取所有图片列表（以数据库记录为准，同步七牛云元数据）"""
     images = db.query(models.GalleryImage).order_by(models.GalleryImage.created_at.desc()).all()
@@ -117,15 +124,15 @@ def sync_from_qiniu(db: Session = Depends(get_db)):
 
     while True:
         ret, eof, info = bucket.list(_get_bucket(), prefix=PREFIX, marker=marker, limit=1000)
-        if not ret or 'items' not in ret:
-            break
-        for item in ret['items']:
+        if info.status_code != 200 or ret is None:
+            raise HTTPException(status_code=502, detail=f'七牛云文件列表获取失败: {info}')
+        for item in ret.get('items') or []:
             qiniu_keys.add(item['key'])
         if eof:
             break
         marker = ret.get('marker', '')
         if not marker:
-            break
+            raise HTTPException(status_code=502, detail='七牛云文件列表分页缺少 marker，已停止同步')
 
     # 清理数据库中已不在七牛云的记录
     db_images = db.query(models.GalleryImage).all()
@@ -138,15 +145,16 @@ def sync_from_qiniu(db: Session = Depends(get_db)):
     for key in qiniu_keys:
         if key not in db_keys:
             stat_ret, stat_info = bucket.stat(_get_bucket(), key)
-            if stat_ret:
-                db_image = models.GalleryImage(
-                    filename=key,
-                    original_name=os.path.basename(key),
-                    file_size=stat_ret.get('fsize', 0),
-                    mime_type=stat_ret.get('mimeType', 'image/jpeg'),
-                    url_path=_get_cdn_url(key),
-                )
-                db.add(db_image)
+            if stat_info.status_code != 200 or stat_ret is None:
+                raise HTTPException(status_code=502, detail=f'七牛云文件信息获取失败 ({key}): {stat_info}')
+            db_image = models.GalleryImage(
+                filename=key,
+                original_name=os.path.basename(key),
+                file_size=stat_ret.get('fsize', 0),
+                mime_type=stat_ret.get('mimeType', 'image/jpeg'),
+                url_path=_get_cdn_url(key),
+            )
+            db.add(db_image)
 
     db.commit()
     return list_success([schemas.GalleryImageResponse.model_validate(img) for img in db.query(models.GalleryImage).order_by(models.GalleryImage.created_at.desc()).all()])

@@ -6,8 +6,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import and_
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -15,13 +15,13 @@ from app.crud import (
     portfolio_trade_crud,
     portfolio_closed_crud,
     portfolio_position_crud,
-    stock_daily_crud,
     portfolio_config_crud,
     portfolio_daily_position_crud,
     portfolio_daily_summary_crud,
 )
 from app.database import get_db
 from app.response import success, page_success, list_success
+from app.services.sector_levels import levels_for_symbols
 
 router = APIRouter(tags=['持仓管理'])
 
@@ -535,28 +535,43 @@ def _rebuild_daily_data(db: Session, from_date: date = None) -> list[str]:
     symbol_list = list(symbols)
 
     # 交易日：股票日线 + 持仓 ETF 的 board_daily 日期并集
-    trade_dates = set(stock_daily_crud.get_trade_dates(db))
+    rebuild_start = from_date or min(t.trade_date for t in all_trades)
+    trade_dates = {
+        row[0] for row in db.query(models.StockDaily.trade_date)
+        .filter(models.StockDaily.trade_date >= rebuild_start)
+        .distinct().all()
+    }
     etf_codes = _get_etf_codes(db, symbol_list)
     if etf_codes:
         etf_date_rows = db.query(models.BoardDaily.trade_date).filter(
-            models.BoardDaily.code.in_(etf_codes)
+            models.BoardDaily.code.in_(etf_codes),
+            models.BoardDaily.trade_date >= rebuild_start,
         ).all()
         trade_dates.update(r[0] for r in etf_date_rows)
-    trade_dates = sorted(d for d in trade_dates if from_date is None or d >= from_date)
+    trade_dates = sorted(trade_dates)
     if not trade_dates:
-        return []
+        return sorted({f'{t.symbol}@{t.trade_date}' for t in all_trades
+                       if t.trade_date >= rebuild_start})
 
     # 收盘价：stock_daily 优先，ETF 缺失日期用 board_daily 补齐
-    all_dailies = stock_daily_crud.get_batch(db, symbol_list)
+    all_dailies = db.query(
+        models.StockDaily.symbol, models.StockDaily.trade_date, models.StockDaily.close
+    ).filter(
+        models.StockDaily.symbol.in_(symbol_list),
+        models.StockDaily.trade_date >= rebuild_start,
+    ).all()
     symbol_dailies: dict[str, dict] = {}
-    for d in all_dailies:
-        symbol_dailies.setdefault(d.symbol, {})[d.trade_date] = d.close
+    for symbol, trade_date, close in all_dailies:
+        symbol_dailies.setdefault(symbol, {})[trade_date] = close
     if etf_codes:
         etf_dailies = db.query(
             models.BoardDaily.code,
             models.BoardDaily.trade_date,
             models.BoardDaily.close,
-        ).filter(models.BoardDaily.code.in_(etf_codes)).all()
+        ).filter(
+            models.BoardDaily.code.in_(etf_codes),
+            models.BoardDaily.trade_date >= rebuild_start,
+        ).all()
         for code, td, close in etf_dailies:
             symbol_dailies.setdefault(code, {}).setdefault(td, close)
 
@@ -572,8 +587,11 @@ def _rebuild_daily_data(db: Session, from_date: date = None) -> list[str]:
     # 反复切片历史交易。
     symbol_day_details = {s: {} for s in symbols}
     missing_data: list[str] = []
+    trades_by_symbol: dict[str, list] = {}
+    for trade in all_trades:
+        trades_by_symbol.setdefault(trade.symbol, []).append(trade)
     for symbol in symbols:
-        trades = sorted([t for t in all_trades if t.symbol == symbol], key=lambda x: (x.trade_date, x.id))
+        trades = sorted(trades_by_symbol[symbol], key=lambda x: (x.trade_date, x.id))
         daily_map = symbol_dailies.get(symbol, {})
         t_idx = 0
         qty = 0
@@ -667,13 +685,10 @@ def _rebuild_daily_data(db: Session, from_date: date = None) -> list[str]:
                 total_unrealized += det['unrealized_pnl']
 
             # 写入每日持仓明细
-            trade = next((t for t in all_trades if t.symbol == s), None)
-            if trade is None:
-                continue
             position_items.append({
                 'trade_date': d,
                 'symbol': s,
-                'name': trade.name,
+                'name': trades_by_symbol[s][0].name,
                 'quantity': q,
                 'avg_cost': round(det['avg_cost'], 4),
                 'close_price': cp,
@@ -718,7 +733,53 @@ def _rebuild_daily_data(db: Session, from_date: date = None) -> list[str]:
     return []
 
 
+def _finish_trade_rebuild(db: Session, from_date: date) -> list[str]:
+    """保存交易；缺少行情时保留原有日汇总，供补齐行情后重建。"""
+    missing = _rebuild_daily_data(db, from_date)
+    db.commit()
+    return missing
+
+
 # ==================== 交易记录接口 ====================
+
+@router.get('/portfolio/stocks')
+def search_portfolio_stocks(
+    keyword: str = '',
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """交易录入专用轻量搜索，包含股票和 ETF。"""
+    keyword = keyword.strip()
+    stock_query = db.query(
+        models.StockBasic.symbol, models.StockBasic.name, models.StockBasic.industry
+    )
+    etf_query = db.query(models.BoardInfo.code, models.BoardInfo.name).filter(
+        models.BoardInfo.category == 'etf'
+    )
+    if keyword:
+        pattern = f'%{keyword}%'
+        stock_query = stock_query.filter(or_(
+            models.StockBasic.symbol.like(pattern), models.StockBasic.name.like(pattern)
+        ))
+        etf_query = etf_query.filter(or_(
+            models.BoardInfo.code.like(pattern), models.BoardInfo.name.like(pattern)
+        ))
+    stock_limit = limit if keyword else max(limit - 10, 1)
+    etf_limit = limit if keyword else min(limit, 10)
+    stocks = stock_query.order_by(models.StockBasic.symbol).limit(stock_limit).all()
+    etfs = etf_query.order_by(models.BoardInfo.code).limit(etf_limit).all()
+    items = [{'symbol': symbol, 'name': name, 'industry': industry}
+             for symbol, name, industry in stocks]
+    seen = {item['symbol'] for item in items}
+    items.extend({'symbol': code, 'name': name, 'industry': 'ETF'}
+                 for code, name in etfs if code not in seen)
+    if keyword:
+        items.sort(key=lambda item: (
+            not item['symbol'].startswith(keyword),
+            not item['name'].startswith(keyword), item['symbol']
+        ))
+    return list_success(items[:limit])
+
 
 @router.post('/portfolio/trades')
 def create_trade(
@@ -736,6 +797,7 @@ def create_trade(
         return {'code': 400, 'message': price_err}
 
     data = obj_in.model_dump()
+    data['trade_date'] = trade_date_obj
     if data.get('amount') is None and data.get('price') and data.get('quantity'):
         data['amount'] = round(data['price'] * data['quantity'], 4)
 
@@ -760,11 +822,11 @@ def create_trade(
             ).delete()
             portfolio_closed_crud.create(db, closed_data)
 
-    missing = _rebuild_daily_data(db, trade_date_obj)
+    missing = _finish_trade_rebuild(db, trade_date_obj)
+    result = schemas.PortfolioTradeResponse.model_validate(trade).model_dump()
     if missing:
-        detail = f'持仓数据缺失日线收盘价: {", ".join(missing[:5])}' + (' 等' if len(missing) > 5 else '')
-        return {'code': 400, 'message': detail, 'data': missing}
-    return success(schemas.PortfolioTradeResponse.model_validate(trade).model_dump(), message='录入成功')
+        result['daily_data_warning'] = missing[:50]
+    return success(result, message='录入成功')
 
 
 @router.post('/portfolio/day-trades')
@@ -841,11 +903,9 @@ def create_day_trade(
         ).delete()
         portfolio_closed_crud.create(db, closed_data)
 
-    missing = _rebuild_daily_data(db, trade_date_obj)
-    if missing:
-        detail = f'持仓数据缺失日线收盘价: {", ".join(missing[:5])}' + (' 等' if len(missing) > 5 else '')
-        return {'code': 400, 'message': detail, 'data': missing}
-    return success(message='做T录入成功')
+    missing = _finish_trade_rebuild(db, trade_date_obj)
+    return success({'daily_data_warning': missing[:50]} if missing else None,
+                   message='做T录入成功')
 
 
 @router.get('/portfolio/trades')
@@ -916,11 +976,9 @@ def update_trade(
         portfolio_closed_crud.create(db, closed_data)
 
     # 重建每日持仓和资产数据（内部统一 commit）
-    missing = _rebuild_daily_data(db, rebuild_from)
-    if missing:
-        detail = f'持仓数据缺失日线收盘价: {", ".join(missing[:5])}' + (' 等' if len(missing) > 5 else '')
-        return {'code': 400, 'message': detail, 'data': missing}
-    return success(message='更新成功')
+    missing = _finish_trade_rebuild(db, rebuild_from)
+    return success({'daily_data_warning': missing[:50]} if missing else None,
+                   message='更新成功')
 
 
 @router.delete('/portfolio/trades/{id}')
@@ -947,11 +1005,9 @@ def delete_trade(id: int, db: Session = Depends(get_db)):
         portfolio_closed_crud.create(db, closed_data)
 
     # 重建每日持仓和资产数据（内部统一 commit）
-    missing = _rebuild_daily_data(db, rebuild_from)
-    if missing:
-        detail = f'持仓数据缺失日线收盘价: {", ".join(missing[:5])}' + (' 等' if len(missing) > 5 else '')
-        return {'code': 400, 'message': detail, 'data': missing}
-    return success(message='删除成功')
+    missing = _finish_trade_rebuild(db, rebuild_from)
+    return success({'daily_data_warning': missing[:50]} if missing else None,
+                   message='删除成功')
 
 
 @router.post('/portfolio/sync')
@@ -961,8 +1017,8 @@ def sync_positions(db: Session = Depends(get_db)):
     _sync_all_closed(db)
     missing = _rebuild_daily_data(db)
     if missing:
-        detail = f'持仓数据缺失日线收盘价: {", ".join(missing[:5])}' + (' 等' if len(missing) > 5 else '')
-        return {'code': 400, 'message': detail, 'data': missing}
+        db.commit()
+        return success({'daily_data_warning': missing[:50]}, message='持仓已同步，日汇总待补齐行情')
     return success(message='同步完成')
 
 
@@ -976,6 +1032,7 @@ def get_positions(
     """获取当前持仓及浮动盈亏（实时价格计算）"""
     positions = portfolio_position_crud.get_list(db, group)
     symbols = [p.symbol for p in positions]
+    sector_map = levels_for_symbols(db, symbols)
     price_map = _get_latest_close_batch(db, symbols)
 
     # 批量获取交易记录，用于计算历史盈亏
@@ -991,6 +1048,7 @@ def get_positions(
     items = []
     for p in positions:
         data = schemas.PortfolioPositionResponse.model_validate(p).model_dump()
+        data['sector_levels'] = sector_map.get(p.symbol, [])
         latest_price = price_map.get(p.symbol)
         if latest_price is not None:
             latest_price = float(latest_price)

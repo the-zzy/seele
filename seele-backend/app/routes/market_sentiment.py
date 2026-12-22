@@ -21,6 +21,7 @@ from app.services.limit_price import (
     is_limit_down,
     is_limit_up,
 )
+from app.services.leader_open_strategy import build_open_candidates, rank_limit_up_candidates
 
 router = APIRouter(prefix="/market/sentiment", tags=["市场情绪"])
 
@@ -362,6 +363,82 @@ def get_limit_stocks(
         exclude_bse=exclude_bse,
         keyword=keyword,
     ))
+
+
+@router.get("/leader-open")
+def get_leader_open_plan(
+    signal_date: date = Query(..., description="涨停统计的信号交易日 YYYY-MM-DD"),
+    max_candidates: int = Query(3, ge=1, le=10),
+    exclude_cyb: bool = Query(True),
+    exclude_kcb: bool = Query(True),
+    exclude_bse: bool = Query(True),
+    db: Session = Depends(get_db),
+):
+    """昨日收盘选龙头，今日仅在非涨停开盘时按开盘价模拟买入。
+
+    候选名单在检查今日开盘前确定，避免用今日行情替换未成交标的。
+    本接口只生成研究信号，不提交真实订单。
+    """
+    signal_day = db.query(models.TradeCalendar.trade_date).filter(
+        models.TradeCalendar.trade_date == signal_date,
+        models.TradeCalendar.is_trading_day == 1,
+    ).first()
+    if signal_day is None:
+        raise HTTPException(status_code=400, detail="请选择交易日")
+    next_trade_day = (
+        db.query(models.TradeCalendar.trade_date)
+        .filter(models.TradeCalendar.trade_date > signal_date,
+                models.TradeCalendar.is_trading_day == 1)
+        .order_by(models.TradeCalendar.trade_date)
+        .first()
+    )
+    trade_date = next_trade_day[0] if next_trade_day else None
+
+    yesterday = _compute_limit_stocks(
+        db, signal_date,
+        exclude_st=True,
+        exclude_cyb=exclude_cyb,
+        exclude_kcb=exclude_kcb,
+        exclude_bse=exclude_bse,
+    )
+    ranked = rank_limit_up_candidates(yesterday["limit_up_list"], max_candidates)
+    symbols = [row["symbol"] for row in ranked]
+    today_rows = (
+        db.query(models.StockDaily)
+        .filter(models.StockDaily.trade_date == trade_date,
+                models.StockDaily.symbol.in_(symbols))
+        .all()
+    ) if symbols and trade_date else []
+    today_by_symbol = {row.symbol: row for row in today_rows}
+    has_day_data = bool(trade_date and db.query(models.StockDaily.id).filter(
+        models.StockDaily.trade_date == trade_date).first() is not None)
+
+    latest_data_date = db.query(func.max(models.StockDaily.trade_date)).scalar()
+    exit_dates = [row[0] for row in (
+        db.query(models.TradeCalendar.trade_date)
+        .filter(models.TradeCalendar.trade_date > trade_date,
+                models.TradeCalendar.trade_date <= latest_data_date,
+                models.TradeCalendar.is_trading_day == 1)
+        .order_by(models.TradeCalendar.trade_date)
+        .all()
+    )] if trade_date and latest_data_date and latest_data_date > trade_date else []
+    exit_rows = (
+        db.query(models.StockDaily)
+        .filter(models.StockDaily.trade_date.in_(exit_dates),
+                models.StockDaily.symbol.in_(symbols)).all()
+    ) if exit_dates and symbols else []
+    exit_by_key = {(row.trade_date, row.symbol): row for row in exit_rows}
+
+    candidates = build_open_candidates(
+        ranked, today_by_symbol, has_day_data, exit_dates, exit_by_key,
+    )
+
+    return success({
+        "trade_date": trade_date.isoformat() if trade_date else None,
+        "signal_date": signal_date.isoformat(),
+        "max_candidates": max_candidates,
+        "candidates": candidates,
+    })
 
 
 @router.get("/limit-daily")

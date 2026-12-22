@@ -27,6 +27,19 @@ class StockBasic(Base):
     }
 
 
+class StockSectorLevel(Base):
+    """股票对应的东方财富一级、二级、三级行业快照。"""
+    __tablename__ = 'stock_sector_level'
+    symbol = Column(String(20), primary_key=True)
+    level = Column(Integer, primary_key=True)
+    board_code = Column(String(20), nullable=False)
+    board_name = Column(String(100), nullable=False)
+    change_pct = Column(Numeric(10, 4))
+    quoted_at = Column(TIMESTAMP)
+    __table_args__ = (Index('ix_stock_sector_level_board', 'board_code'),
+                      {'mysql_collate': 'utf8mb4_unicode_ci'})
+
+
 class StockDaily(Base):
     """股票日线数据表"""
     __tablename__ = "stock_daily"

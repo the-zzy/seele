@@ -13,6 +13,7 @@ from app.response import list_success, page_success, success
 from app.schemas import StockBasicResponse, StockBasicWithFinancialResponse
 from app.services.company_survey import fetch_company_survey
 from app.services.industry_detail_sync import fetch_industry_detail
+from app.services.sector_levels import levels_for_symbols
 
 router = APIRouter(prefix="/stock/basic", tags=["股票基础数据"])
 
@@ -27,8 +28,10 @@ def post_stock_basic_page(
     query.market = "主板"
     query.exclude_st = True
     list_data, total = crud.stock_basic_crud.get_list(db, query)
+    sectors = levels_for_symbols(db, [item.symbol for item in list_data])
     return page_success(
-        items=[StockBasicWithFinancialResponse.model_validate(item) for item in list_data],
+        items=[dict(StockBasicWithFinancialResponse.model_validate(item).model_dump(),
+                    sector_levels=sectors.get(item.symbol, [])) for item in list_data],
         total=total,
         page_num=query.page_num,
         page_size=query.page_size,

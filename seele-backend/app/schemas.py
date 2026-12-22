@@ -903,7 +903,7 @@ class BoardInfoCreate(BaseModel):
     """板块/ETF信息-创建"""
     code: str = Field(..., description='板块/ETF代码')
     name: str = Field(..., description='板块/ETF名称')
-    category: str = Field(..., description='类型: industry/concept/etf')
+    category: str = Field(..., description='类型: industry/industry_l1/industry_l2/industry_l3/concept/concept_ths/etf')
     exchange: Optional[str] = Field(None, description='交易所')
     source: Optional[str] = Field(None, description='数据来源')
 
@@ -924,7 +924,7 @@ class BoardInfoQuery(BaseModel):
     """板块/ETF信息-分页查询"""
     page_num: int = Field(default=1, ge=1, description='页码')
     page_size: int = Field(default=50, ge=1, le=500, description='每页条数')
-    category: Optional[str] = Field(None, description='类型过滤: industry/concept/etf')
+    category: Optional[str] = Field(None, description='类型过滤: industry/industry_l1/industry_l2/industry_l3/concept/concept_ths/etf')
     keyword: Optional[str] = Field(None, description='名称模糊搜索')
     trade_date: Optional[str] = Field(None, description='指定交易日 YYYY-MM-DD，不传则取最新')
 

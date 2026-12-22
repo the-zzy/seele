@@ -26,6 +26,71 @@ from app.scheduler import _with_job_log, get_last_trade_date, is_trading_day
 logger = logging.getLogger(__name__)
 
 
+def _skip_non_trading_sector_job(db, log_id: int) -> bool:
+    if is_trading_day(datetime.now()):
+        return False
+    crud.sync_job_log_crud.finish(db, log_id, 'skipped', extra_info='non-trading day')
+    db.commit()
+    return True
+
+
+@_with_job_log('sector_levels')
+def scheduled_sync_sector_levels(db, log_id: int) -> None:
+    """交易日同步三级行业目录、成分股和板块涨跌幅。"""
+    if _skip_non_trading_sector_job(db, log_id):
+        return
+    from app.services.sector_levels import fetch_sector_levels, save_sector_levels
+
+    boards, members = fetch_sector_levels()
+    result = save_sector_levels(db, boards, members)
+    crud.sync_job_log_crud.finish(
+        db, log_id, 'success', success_count=result['boards'],
+        total_count=result['boards'], trade_date=get_last_trade_date(),
+        extra_info=f'memberships={result["memberships"]}, stocks={result["stocks"]}',
+    )
+    db.commit()
+
+
+@_with_job_log('sector_history')
+def scheduled_sync_sector_history(db, log_id: int) -> None:
+    """交易日增量同步三级行业历史日线。"""
+    if _skip_non_trading_sector_job(db, log_id):
+        return
+    from app.services.sector_history import sync_sector_history
+
+    result = sync_sector_history()
+    if result['failed']:
+        raise RuntimeError(f'{result["failed"]} 个板块历史日线更新失败: {result["failed_codes"][:10]}')
+    crud.sync_job_log_crud.finish(
+        db, log_id, 'success', success_count=result['success'],
+        skipped_count=result['skipped_empty'], total_count=result['boards'],
+        trade_date=get_last_trade_date(), extra_info=f'rows={result["rows"]}',
+    )
+    db.commit()
+
+
+@_with_job_log('market_boards')
+def scheduled_sync_market_boards(db, log_id: int) -> None:
+    """交易日同步概念成分，以及概念和 ETF 历史日线。"""
+    if _skip_non_trading_sector_job(db, log_id):
+        return
+    from app.services.sector_levels import sync_concept_catalog
+    from app.services.sector_history import sync_sector_history
+
+    catalog = sync_concept_catalog(db)
+    result = sync_sector_history(market=True)
+    if result['failed']:
+        raise RuntimeError(f'{result["failed"]} 个概念/ETF日线更新失败: {result["failed_codes"][:10]}')
+    crud.sync_job_log_crud.finish(
+        db, log_id, 'success', success_count=result['success'],
+        skipped_count=result['skipped_empty'], total_count=result['boards'],
+        trade_date=get_last_trade_date(),
+        extra_info=(f'concepts={catalog["boards"]}, memberships={catalog["memberships"]}, '
+                    f'rows={result["rows"]}'),
+    )
+    db.commit()
+
+
 @_with_job_log('stock_basic')
 def scheduled_sync_stock_basic(db, log_id: int) -> None:
     """定时同步股票基础信息"""
