@@ -16,16 +16,20 @@ const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(10)
 
-let filterForm = reactive({
+const DEFAULT_FILTERS = {
   symbol: '',
   name: '',
   tradeDate: '',
-  floatMarketCapMin: 200,
-  closeMax: 300,
-  avgTurnoverMin: 2,
+  floatMarketCapMin: 100,
+  closeMax: null,
+  avgTurnoverMin: null,
+  avgTurnoverMax: 1.5,
   avgAmountMin: 2,
-  maBull: true
-})
+  maBull: false,
+  closeAboveMa60: true
+}
+
+let filterForm = reactive({ ...DEFAULT_FILTERS })
 
 const { sortField, sortOrder, handleSort } = useTableSort({
   defaultField: 'score',
@@ -81,12 +85,20 @@ async function loadData () {
     if (filterForm.avgTurnoverMin != null) {
       params.avg_turnover_min = filterForm.avgTurnoverMin
     }
+    if (filterForm.avgTurnoverMax != null) {
+      params.avg_turnover_max = filterForm.avgTurnoverMax
+    }
     if (filterForm.avgAmountMin != null) {
       params.avg_amount_min = filterForm.avgAmountMin * 100000000
     }
     if (filterForm.maBull) {
       params.ma_bull = true
     }
+    if (filterForm.closeAboveMa60) {
+      params.close_above_ma60 = true
+    }
+    // 默认剔除当日接近涨停（涨幅 >=9%）的追高标的，与本地回测池口径一致
+    params.pct_chg_max = 9
 
     const res = await stockDailyApi.getMainwavePicker(params)
     if (res?.trade_date) {
@@ -125,13 +137,7 @@ async function handleSearch () {
 }
 
 async function handleReset () {
-  filterForm.symbol = ''
-  filterForm.name = ''
-  filterForm.floatMarketCapMin = 200
-  filterForm.closeMax = 300
-  filterForm.avgTurnoverMin = 2
-  filterForm.avgAmountMin = 2
-  filterForm.maBull = true
+  Object.assign(filterForm, DEFAULT_FILTERS, { tradeDate: filterForm.tradeDate })
   sortField.value = 'score'
   sortOrder.value = 'desc'
   pageNum.value = 1
@@ -171,6 +177,8 @@ onMounted(async () => {
     <MainwavePickerFilter
       v-model="filterForm"
       :live-loading="false"
+      :show-turnover-max="true"
+      :show-ma60-above="true"
       @search="handleSearch"
       @reset="handleReset"
       @fetch-live="() => {}"

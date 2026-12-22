@@ -17,16 +17,20 @@ const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(10)
 
-const filterForm = ref({
+const DEFAULT_FILTERS = {
   symbol: '',
   name: '',
   tradeDate: '',
-  floatMarketCapMin: 200,
-  closeMax: 300,
-  avgTurnoverMin: 2,
+  floatMarketCapMin: 100,
+  closeMax: null,
+  avgTurnoverMin: null,
+  avgTurnoverMax: 1.5,
   avgAmountMin: 2,
-  maBull: true
-})
+  maBull: false,
+  closeAboveMa60: true
+}
+
+const filterForm = ref({ ...DEFAULT_FILTERS })
 
 const { sortField, sortOrder, handleSort } = useTableSort({
   defaultField: 'score',
@@ -76,12 +80,19 @@ async function loadData () {
     if (filterForm.value.avgTurnoverMin != null) {
       params.avg_turnover_min = filterForm.value.avgTurnoverMin
     }
+    if (filterForm.value.avgTurnoverMax != null) {
+      params.avg_turnover_max = filterForm.value.avgTurnoverMax
+    }
     if (filterForm.value.avgAmountMin != null) {
       params.avg_amount_min = filterForm.value.avgAmountMin * 100000000
     }
     if (filterForm.value.maBull) {
       params.ma_bull = true
     }
+    if (filterForm.value.closeAboveMa60) {
+      params.close_above_ma60 = true
+    }
+    params.pct_chg_max = 9
 
     const res = await stockDailyApi.getMainwavePicker(params)
     // 如果后端返回了实际使用的交易日期，同步更新前端日期选择器
@@ -135,13 +146,7 @@ async function handleSearch () {
 }
 
 async function handleReset () {
-  filterForm.value.symbol = ''
-  filterForm.value.name = ''
-  filterForm.value.floatMarketCapMin = 200
-  filterForm.value.closeMax = 300
-  filterForm.value.avgTurnoverMin = 2
-  filterForm.value.avgAmountMin = 2
-  filterForm.value.maBull = true
+  filterForm.value = { ...DEFAULT_FILTERS, tradeDate: filterForm.value.tradeDate }
   sortField.value = 'score'
   sortOrder.value = 'desc'
   pageNum.value = 1
@@ -180,6 +185,8 @@ onMounted(async () => {
 
     <MainwavePickerFilter
       v-model="filterForm"
+      :show-turnover-max="true"
+      :show-ma60-above="true"
       @search="handleSearch"
       @reset="handleReset"
     />
