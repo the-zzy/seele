@@ -27,7 +27,8 @@ watch(() => props.visible, (val) => {
   if (val) {
     form.symbol = ''
     form.name = ''
-    form.trade_date = new Date().toISOString().slice(0, 10)
+    const today = new Date()
+    form.trade_date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
     form.buy_price = ''
     form.sell_price = ''
     form.quantity = ''

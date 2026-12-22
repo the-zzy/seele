@@ -94,6 +94,8 @@ def get_stock_daily_all_by_date(
     exclude_bse: bool = Query(False, description="是否过滤北交所"),
     symbol: Optional[str] = Query(None, description="代码或名称模糊搜索"),
     min_pct_chg: Optional[float] = Query(None, description="最小涨幅百分比过滤"),
+    min_turnover: Optional[float] = Query(None, description="最小换手率(%)过滤"),
+    min_amount: Optional[float] = Query(None, description="最小成交额(元)过滤"),
     sort_field: str = Query("symbol", description="排序字段"),
     sort_order: str = Query("asc", description="排序方向 asc/desc"),
     page_num: int = Query(1, ge=1, description="页码"),
@@ -163,6 +165,10 @@ def get_stock_daily_all_by_date(
         )
     if min_pct_chg is not None:
         q = q.filter(models.StockDaily.pct_chg > min_pct_chg)
+    if min_turnover is not None:
+        q = q.filter(models.StockDaily.turnover >= min_turnover)
+    if min_amount is not None:
+        q = q.filter(models.StockDaily.amount >= min_amount)
 
     # 优化 COUNT：用子查询替代 JOIN，避免大表 JOIN 开销
     basic_subq = db.query(models.StockBasic.symbol).filter(
@@ -199,6 +205,10 @@ def get_stock_daily_all_by_date(
     )
     if min_pct_chg is not None:
         count_q = count_q.filter(models.StockDaily.pct_chg > min_pct_chg)
+    if min_turnover is not None:
+        count_q = count_q.filter(models.StockDaily.turnover >= min_turnover)
+    if min_amount is not None:
+        count_q = count_q.filter(models.StockDaily.amount >= min_amount)
     total = count_q.with_entities(func.count(models.StockDaily.id)).scalar() or 0
 
     # 排序映射

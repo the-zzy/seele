@@ -26,7 +26,7 @@
       <div class="rule" />
 
       <nav class="nav-menu">
-        <template v-for="(item, idx) in navItems" :key="item.key || item.path">
+        <template v-for="item in navItems" :key="item.key || item.path">
           <!-- 单项 -->
           <router-link
             v-if="item.type === 'single'"
@@ -34,7 +34,7 @@
             class="nav-single"
             active-class="active"
           >
-            <span class="num">{{ pad(idx + 1) }}</span>
+            <span class="num">{{ item.number }}</span>
             <span class="single-body">
               <span class="single-title">{{ item.name }}</span>
             </span>
@@ -48,22 +48,50 @@
             :class="{ active: item.isActive, expanded: expandedGroups.has(item.key) }"
           >
             <div class="group-head" @click.stop="toggleGroup(item.key)">
-              <span class="num">{{ pad(idx + 1) }}</span>
+              <span class="num">{{ item.groupNumber }}</span>
               <span class="group-title">{{ item.name }}</span>
               <span class="group-chevron">{{ expandedGroups.has(item.key) ? '▾' : '▸' }}</span>
             </div>
             <transition name="nav-fold">
               <div v-show="expandedGroups.has(item.key)" class="group-children">
-                <router-link
-                  v-for="(child, cidx) in item.children"
-                  :key="child.path"
-                  :to="child.path"
-                  class="group-child"
-                  active-class="active"
-                >
-                  <span class="child-num">{{ pad(idx + 1) }}.{{ cidx + 1 }}</span>
-                  <span class="child-title">{{ child.name }}</span>
-                </router-link>
+                <template v-if="item.sections">
+                  <div v-for="section in item.sections" :key="section.name" class="nav-section">
+                    <router-link
+                      v-if="section.direct"
+                      :to="section.children[0].path"
+                      class="group-child"
+                      active-class="active"
+                    >
+                      <span class="child-num">{{ section.children[0].number }}</span>
+                      <span class="child-title">{{ section.name }}</span>
+                    </router-link>
+                    <template v-else>
+                      <div class="section-title">{{ section.name }}</div>
+                      <router-link
+                        v-for="child in section.children"
+                        :key="child.path"
+                        :to="child.path"
+                        class="group-child"
+                        active-class="active"
+                      >
+                        <span class="child-num">{{ child.number }}</span>
+                        <span class="child-title">{{ child.name }}</span>
+                      </router-link>
+                    </template>
+                  </div>
+                </template>
+                <template v-else>
+                  <router-link
+                    v-for="child in item.children"
+                    :key="child.path"
+                    :to="child.path"
+                    class="group-child"
+                    active-class="active"
+                  >
+                    <span class="child-num">{{ child.number }}</span>
+                    <span class="child-title">{{ child.name }}</span>
+                  </router-link>
+                </template>
               </div>
             </transition>
           </div>
@@ -141,7 +169,7 @@ const WORKSPACE_KEY = 'workspace'
 const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed'
 const EXPANDED_GROUPS_KEY = 'expanded_groups'
 
-const workspaceMode = ref(getItem(WORKSPACE_KEY) === '1')
+const workspaceMode = ref(process.env.VUE_APP_SITE_MODE === 'private' || getItem(WORKSPACE_KEY) === '1')
 const sidebarCollapsed = ref(getItem(SIDEBAR_COLLAPSED_KEY) === '1')
 const expandedGroups = ref(new Set(JSON.parse(getItem(EXPANDED_GROUPS_KEY) || '[]')))
 const showAuthModal = ref(false)
@@ -150,6 +178,24 @@ const drawerVisible = ref(false)
 
 const year = new Date().getFullYear()
 const displayVersion = process.env.VUE_APP_VERSION?.split('-')[0] || '2.3.0'
+
+const NAV_CATEGORIES = [
+  { key: 'basic', name: '基础数据', groups: ['股票基本信息', '股票日线数据'] },
+  { key: 'market', name: '市场观察', groups: ['市场情绪'], paths: ['/boards'] },
+  {
+    key: 'strategy',
+    name: '选股策略',
+    sections: [
+      { name: '主升浪', group: '主升浪' },
+      { name: '短线选股策略', group: '短线选股策略' },
+      { name: '四层策略池', paths: ['/short-term/strategy'], direct: true },
+      { name: '波动策略', group: '波动策略' }
+    ]
+  },
+  { key: 'trading', name: '交易与训练', paths: ['/portfolio', '/backtest', '/backtest/train'] },
+  { key: 'gallery', name: '图库', paths: ['/'] },
+  { key: 'system', name: '系统与工具', paths: ['/sync-jobs', '/system-logs', '/agent'] }
+]
 
 function toggleSidebar () {
   sidebarCollapsed.value = !sidebarCollapsed.value
@@ -222,54 +268,42 @@ onMounted(() => {
   }).catch(() => {})
 })
 
-function pad (n) {
-  return String(n).padStart(2, '0')
-}
-
 const navItems = computed(() => {
   const routes = router
     .getRoutes()
     .filter((r) => r.meta?.nav)
     .sort((a, b) => (a.meta.navOrder || 99) - (b.meta.navOrder || 99))
 
-  const result = []
-  const groupMap = new Map()
-
-  for (const r of routes) {
-    if (r.meta.group) {
-      if (!groupMap.has(r.meta.group)) {
-        const g = {
-          type: 'group',
-          key: r.meta.group,
-          name: r.meta.group,
-          children: [],
-          firstOrder: r.meta.navOrder || 99
-        }
-        groupMap.set(r.meta.group, g)
-        result.push(g)
-      }
-      groupMap.get(r.meta.group).children.push({
-        path: r.path,
-        name: r.meta.title || r.name
-      })
-    } else {
-      result.push({
-        type: 'single',
-        path: r.path,
-        name: r.meta.title || r.name,
-        section: r.meta.section,
-        order: r.meta.navOrder || 99
-      })
+  return NAV_CATEGORIES.map((category, index) => {
+    const toChild = (r) => ({
+      path: r.path,
+      name: r.meta.title || r.name,
+      number: r.meta?.hero?.number || ''
+    })
+    const sections = category.sections
+      ?.map((section) => ({
+        name: section.name,
+        direct: section.direct,
+        children: routes
+          .filter((r) => r.meta.group === section.group || section.paths?.includes(r.path))
+          .map(toChild)
+      }))
+      .filter((section) => section.children.length > 0)
+    const children = sections
+      ? sections.flatMap((section) => section.children)
+      : routes
+        .filter((r) => category.groups?.includes(r.meta.group) || category.paths?.includes(r.path))
+        .map(toChild)
+    return {
+      type: 'group',
+      key: category.key,
+      name: category.name,
+      groupNumber: String(index + 1).padStart(2, '0'),
+      sections,
+      children,
+      isActive: children.some((child) => child.path === route.path)
     }
-  }
-
-  for (const item of result) {
-    if (item.type === 'group') {
-      item.isActive = item.children.some((c) => c.path === route.path)
-    }
-  }
-
-  return result
+  }).filter((item) => item.children.length > 0)
 })
 
 const currentTitle = computed(() => route.meta?.title || '')
@@ -538,6 +572,18 @@ html, body {
         width: 1px;
         background: var(--rule);
       }
+    }
+
+    .nav-section + .nav-section {
+      margin-top: 8px;
+    }
+
+    .section-title {
+      padding: 8px 10px 3px;
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-faint);
     }
 
     .group-child {

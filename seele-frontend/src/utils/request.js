@@ -41,6 +41,10 @@ request.interceptors.response.use(
     return res
   },
   error => {
+    const detail = error.response?.data?.detail
+    if (typeof detail === 'string' && detail) {
+      error.message = detail
+    }
     if (error.response?.status === 401) {
       removeToken()
       requireAuth()

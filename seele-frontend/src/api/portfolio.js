@@ -4,6 +4,14 @@ import request from '@/utils/request'
  * 持仓管理 API
  */
 export const portfolioApi = {
+  searchStocks (keyword = '') {
+    return request({
+      url: '/portfolio/stocks',
+      method: 'get',
+      params: { keyword }
+    })
+  },
+
   /**
    * 录入交易记录
    * @param {Object} data

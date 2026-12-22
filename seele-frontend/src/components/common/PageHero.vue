@@ -1,24 +1,37 @@
 <script setup>
-defineProps({
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+
+const props = defineProps({
   section: { type: String, default: '' },
   number: { type: String, default: '' },
-  title: { type: String, required: true },
+  title: { type: String, default: '' },
   description: { type: String, default: '' },
   meta: { type: String, default: '' }
 })
+
+const route = useRoute()
+
+const heroMeta = computed(() => route.meta?.hero ?? {})
+
+const displaySection = computed(() => props.section || heroMeta.value.section || '')
+const displayNumber = computed(() => props.number || heroMeta.value.number || '')
+const displayTitle = computed(() => props.title || heroMeta.value.title || route.meta?.title || '')
+const displayDescription = computed(() => props.description || heroMeta.value.description || '')
+const displayMeta = computed(() => props.meta || heroMeta.value.meta || '')
 </script>
 
 <template>
   <header class="page-hero">
     <div class="hero-left">
       <div class="hero-meta">
-        <span v-if="number" class="hero-num">{{ number }}</span>
-        <span v-if="number && section" class="hero-sep">/</span>
-        <span v-if="section" class="hero-section">{{ section }}</span>
-        <span v-if="meta" class="hero-extra">· {{ meta }}</span>
+        <span v-if="displayNumber" class="hero-num">{{ displayNumber }}</span>
+        <span v-if="displayNumber && displaySection" class="hero-sep">/</span>
+        <span v-if="displaySection" class="hero-section">{{ displaySection }}</span>
+        <span v-if="displayMeta" class="hero-extra">· {{ displayMeta }}</span>
       </div>
-      <h1 class="hero-title">{{ title }}</h1>
-      <p v-if="description" class="hero-desc">{{ description }}</p>
+      <h1 class="hero-title">{{ displayTitle }}</h1>
+      <p v-if="displayDescription" class="hero-desc">{{ displayDescription }}</p>
     </div>
     <div class="hero-actions">
       <slot name="actions" />

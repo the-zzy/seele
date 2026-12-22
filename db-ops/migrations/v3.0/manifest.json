@@ -7,6 +7,7 @@
     "2026-06-30-backfill-portfolio-trade-fees.sql",
     "2026-08-10-add-backtest-prompt-segment.sql",
     "2026-08-10-add-backtest-prompt-version.sql",
-    "2026-08-10-add-agent-session-tables.sql"
+    "2026-08-10-add-agent-session-tables.sql",
+    "2026-09-20-add-stock-pool-monthly.sql"
   ]
 }

@@ -4,7 +4,14 @@ import { computed } from 'vue'
 const props = defineProps({
   modelValue: { type: Object, required: true },
   showFetch: { type: Boolean, default: false },
-  fetching: { type: Boolean, default: false }
+  fetching: { type: Boolean, default: false },
+  showTradeDate: { type: Boolean, default: true },
+  showSymbol: { type: Boolean, default: true },
+  showMarketCap: { type: Boolean, default: false },
+  showTurnover: { type: Boolean, default: true },
+  showAmount: { type: Boolean, default: true },
+  showLowerBoundaryFirstBull: { type: Boolean, default: false },
+  showBoardFilters: { type: Boolean, default: true }
 })
 
 const emit = defineEmits(['update:modelValue', 'search', 'reset', 'fetch'])
@@ -30,17 +37,46 @@ function onFetch () {
 <template>
   <div class="filter-section">
     <div class="filter-fields">
-      <label class="field">
+      <label v-if="showTradeDate" class="field">
         <span class="field-label">交易日</span>
         <input v-model="form.tradeDate" type="date" @change="onSearch" />
       </label>
 
-      <label class="field">
+      <label v-if="showSymbol" class="field">
         <span class="field-label">代码</span>
         <input v-model="form.symbol" type="text" placeholder="600519 / 茅台" @keyup.enter="onSearch" />
       </label>
 
-      <div class="field exclude-field">
+      <label v-if="showMarketCap" class="field">
+        <span class="field-label">市值 ≥ 亿</span>
+        <input v-model="form.minMarketCap" type="number" min="0" step="10" placeholder="100" @change="onSearch" />
+      </label>
+
+      <label v-if="showTurnover" class="field">
+        <span class="field-label">换手率 ≥ %</span>
+        <input v-model="form.minTurnover" type="number" min="0" step="0.5" placeholder="2" @change="onSearch" />
+      </label>
+
+      <label v-if="showAmount" class="field">
+        <span class="field-label">成交额 ≥ 亿</span>
+        <input v-model="form.minAmount" type="number" min="0" step="1" placeholder="10" @change="onSearch" />
+      </label>
+
+      <label v-if="showLowerBoundaryFirstBull" class="field checkbox-field">
+        <span class="field-label">形态过滤</span>
+        <span class="checkbox-stack">
+          <span class="checkbox-line">
+            <input v-model="form.lowerBoundaryFirstBull" type="checkbox" @change="onSearch" />
+            <span>下轨首阳</span>
+          </span>
+          <span v-if="form.lowerBoundaryFirstBull" class="checkbox-line sub-check">
+            <input v-model="form.lowerBoundaryVolumeConfirm" type="checkbox" @change="onSearch" />
+            <span>量能确认</span>
+          </span>
+        </span>
+      </label>
+
+      <div v-if="showBoardFilters" class="field exclude-field">
         <span class="field-label">板块过滤</span>
         <div class="exclude-chips">
           <label><input v-model="form.excludeSt" type="checkbox" @change="onSearch" /><span>排除 ST</span></label>
@@ -69,6 +105,40 @@ function onFetch () {
   gap: 16px;
   padding: 10px 0 12px;
   border-bottom: 1px dashed var(--rule);
+}
+
+.checkbox-field {
+  min-width: 180px;
+
+  .checkbox-stack {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 28px;
+    padding-top: 1px;
+  }
+
+  .checkbox-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    font-family: var(--font-body);
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .sub-check {
+    color: var(--text-faint);
+  }
+
+  input[type='checkbox'] {
+    width: 13px;
+    height: 13px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
 }
 
 .filter-fields {

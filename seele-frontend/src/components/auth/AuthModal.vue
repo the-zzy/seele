@@ -4,7 +4,7 @@
       <div class="auth-modal">
         <div class="auth-masthead">
           <div class="wordmark">Seele</div>
-          <div class="meta">选股工作台 · 授权访问</div>
+          <div class="meta">私人空间 · 授权访问</div>
         </div>
 
         <div class="rule" />

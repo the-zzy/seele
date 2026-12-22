@@ -7,26 +7,57 @@ import MobileCardList from '@/components/common/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFixedRows } from '@/composables/useFixedRows'
 import { boardApi, tradeCalendarApi } from '@/api/stock'
+import { useSyncTask } from '@/composables/useSyncTask'
+import { toast } from '@/composables/useToast'
 
 const router = useRouter()
 const { isMobile } = useViewport()
 
-const activeTab = ref('industry')
+const activeTab = ref('industry_l1')
 const loading = ref(false)
 const latestTradeDate = ref('')
 const queryDate = ref('')
 
-// 三个标签页共用的配置
+// 板块分类与数据源保持一致
 const TABS = [
-  { key: 'industry', label: '行业板块', category: 'industry', count: 0 },
-  { key: 'concept', label: '概念板块', category: 'concept', count: 0 },
-  { key: 'etf', label: 'ETF', category: 'etf', count: 0 }
+  { key: 'industry_l1', label: '一级行业' },
+  { key: 'industry_l2', label: '二级行业' },
+  { key: 'industry_l3', label: '三级行业' },
+  { key: 'industry', label: '同花顺行业' },
+  { key: 'concept', label: '概念板块' },
+  { key: 'concept_ths', label: '同花顺概念' },
+  { key: 'etf', label: 'ETF' }
 ]
+const tabCounts = ref({})
+const { syncing, progress, startSync, restoreTasks } = useSyncTask()
+
+async function reloadBoards () {
+  tabCounts.value = await boardApi.getCounts() || {}
+  await loadTabData(activeTab.value)
+}
+
+function syncMarketBoards () {
+  startSync('market_boards', () => boardApi.syncMarketBoards(), {
+    existingMatcher: task => task.job_type === 'market_boards',
+    onDone: async task => {
+      if (task?.status === 'success') {
+        toast.success('概念与 ETF 更新完成')
+        await reloadBoards()
+      } else {
+        toast.error('概念与 ETF 更新失败：' + (task?.error || '未知错误'))
+      }
+    }
+  })
+}
 
 // 各标签页数据
 const tabData = ref({
+  industry_l1: { list: [], total: 0, pageNum: 1, pageSize: 10 },
+  industry_l2: { list: [], total: 0, pageNum: 1, pageSize: 10 },
+  industry_l3: { list: [], total: 0, pageNum: 1, pageSize: 10 },
   industry: { list: [], total: 0, pageNum: 1, pageSize: 10 },
   concept: { list: [], total: 0, pageNum: 1, pageSize: 10 },
+  concept_ths: { list: [], total: 0, pageNum: 1, pageSize: 10 },
   etf: { list: [], total: 0, pageNum: 1, pageSize: 10 }
 })
 const keyword = ref('')
@@ -35,12 +66,17 @@ const currentList = computed(() => currentTab()?.list || [])
 const paddedList = useFixedRows(currentList)
 
 function categoryLabel (category) {
-  const map = { industry: '行业', concept: '概念', etf: 'ETF' }
+  const map = { industry_l1: '一级', industry_l2: '二级', industry_l3: '三级', industry: '同花顺行业', concept: '概念', concept_ths: '同花顺概念', etf: 'ETF' }
   return map[category] || category
 }
 
 function categoryClass (category) {
   return `tag-${category}`
+}
+
+function sourceLabel (source) {
+  if (source?.startsWith('eastmoney_level_')) return '东方财富'
+  return { em: '东方财富', ths: '同花顺', 'sina+em': '新浪列表 / 东财行情', sina: '新浪' }[source] || source || '—'
 }
 
 function getPriceClass (val) {
@@ -94,6 +130,7 @@ async function loadTabData (tabKey) {
     const res = await boardApi.getList(params)
     tab.list = res?.list || []
     tab.total = res?.total || 0
+    if (!keyword.value.trim()) tabCounts.value[tabKey] = tab.total
   } catch (error) {
     console.error(`加载${tabKey}数据失败:`, error)
     tab.list = []
@@ -104,10 +141,7 @@ async function loadTabData (tabKey) {
 
 function handleTabChange (tabKey) {
   activeTab.value = tabKey
-  const tab = tabData.value[tabKey]
-  if (tab && tab.list.length === 0) {
-    loadTabData(tabKey)
-  }
+  loadTabData(tabKey)
 }
 
 function handleSearch () {
@@ -120,6 +154,7 @@ function handleSearch () {
 
 function handleReset () {
   keyword.value = ''
+  queryDate.value = latestTradeDate.value
   const tab = currentTab()
   if (tab) {
     tab.pageNum = 1
@@ -161,6 +196,8 @@ function handleRowClick (item) {
 }
 
 onMounted(async () => {
+  restoreTasks([task => task.job_type === 'market_boards' ? 'market_boards' : null], { onDone: reloadBoards })
+  try { tabCounts.value = await boardApi.getCounts() || {} } catch (_) { /* ignore */ }
   try {
     const res = await tradeCalendarApi.getLatest()
     if (res) {
@@ -168,19 +205,19 @@ onMounted(async () => {
       queryDate.value = formatDate(res)
     }
   } catch (_) { /* ignore */ }
-  loadTabData('industry')
+  loadTabData(activeTab.value)
 })
 </script>
 
 <template>
   <div class="board-list picker-page">
     <PageHero
-      section="市场数据"
-      number="02"
-      title="板块 / ETF"
-      :description="latestTradeDate ? `同花顺行业/概念板块 + ETF 行情 · 数据截至 ${latestTradeDate}` : '同花顺行业/概念板块 + ETF 行情'"
-      meta="板块索引"
+      :description="latestTradeDate ? `东方财富三级行业/概念 + 同花顺行业/概念 + ETF 行情 · 最新交易日 ${latestTradeDate}` : '东方财富三级行业/概念 + 同花顺行业/概念 + ETF 行情'"
     />
+    <div class="sync-actions">
+      <button :disabled="syncing.market_boards" @click="syncMarketBoards">{{ syncing.market_boards ? '概念 / ETF 同步中…' : '同步概念 / ETF' }}</button>
+      <span v-if="syncing.market_boards">{{ progress.market_boards?.current || 0 }}/{{ progress.market_boards?.total || 0 }}</span>
+    </div>
 
     <!-- 全局日期查询 + 关键词筛选 -->
     <div class="date-filter">
@@ -219,7 +256,7 @@ onMounted(async () => {
         @click="handleTabChange(t.key)"
       >
         {{ t.label }}
-        <span v-if="currentTab()?.total > 0" class="tab-count">{{ currentTab().total }}</span>
+        <span v-if="tabCounts[t.key] != null" class="tab-count">{{ tabCounts[t.key] }}</span>
       </button>
     </div>
 
@@ -243,6 +280,10 @@ onMounted(async () => {
               </span>
             </div>
             <div class="board-fields">
+              <div class="board-field">
+                <span class="field-label">行情日期</span>
+                <span class="field-value">{{ formatDate(item.latest_trade_date) }}</span>
+              </div>
               <div class="board-field">
                 <span class="field-label">最新涨幅</span>
                 <span class="field-value" :class="getPriceClass(item.latest_pct_chg)">
@@ -271,7 +312,7 @@ onMounted(async () => {
               </div>
               <div class="board-field">
                 <span class="field-label">来源</span>
-                <span class="field-value">{{ item.source || '—' }}</span>
+                <span class="field-value">{{ sourceLabel(item.source) }}</span>
               </div>
             </div>
           </div>
@@ -283,6 +324,7 @@ onMounted(async () => {
             <th>代码</th>
             <th>名称</th>
             <th>类型</th>
+            <th>行情日期</th>
             <th>最新涨幅</th>
             <th>5日涨幅</th>
             <th>10日涨幅</th>
@@ -307,6 +349,7 @@ onMounted(async () => {
                   {{ categoryLabel(item.category) }}
                 </span>
               </td>
+              <td>{{ formatDate(item.latest_trade_date) }}</td>
               <td :class="getPriceClass(item.latest_pct_chg)">
                 {{ formatChg(item.latest_pct_chg) }}
               </td>
@@ -318,10 +361,10 @@ onMounted(async () => {
               </td>
               <td>{{ formatAmount(item.amount) }}</td>
               <td class="constituent">{{ item.constituent_count || 0 }}</td>
-              <td>{{ item.source || '—' }}</td>
+              <td>{{ sourceLabel(item.source) }}</td>
             </template>
             <template v-else>
-              <td v-for="col in 9" :key="`empty-${index}-${col}`">&nbsp;</td>
+              <td v-for="col in 10" :key="`empty-${index}-${col}`">&nbsp;</td>
             </template>
           </tr>
         </tbody>
@@ -353,6 +396,10 @@ onMounted(async () => {
   border: 1px solid var(--rule);
   border-radius: 6px;
 }
+
+.sync-actions { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; color: var(--text-muted); }
+.sync-actions button { padding: 5px 12px; border: 1px solid var(--rule); border-radius: 4px; background: var(--bg-secondary); color: var(--text-primary); cursor: pointer; }
+.sync-actions button:disabled { opacity: .5; cursor: wait; }
 
 .filter-group {
   display: flex;
@@ -442,11 +489,13 @@ onMounted(async () => {
 .tab-bar {
   display: flex;
   gap: 4px;
+  overflow-x: auto;
   margin-bottom: 10px;
   border-bottom: 1px solid var(--rule);
 }
 
 .tab-btn {
+  flex: 0 0 auto;
   padding: 6px 12px;
   background: transparent;
   border: none;
@@ -481,6 +530,11 @@ onMounted(async () => {
   font-family: var(--font-mono);
 }
 
+.board-list .stock-table {
+  min-width: 1280px;
+  table-layout: auto;
+}
+
 .category-tag {
   display: inline-block;
   padding: 2px 8px;
@@ -494,10 +548,15 @@ onMounted(async () => {
   color: #3b82f6;
 }
 
+.tag-industry_l1 { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
+.tag-industry_l2 { background: rgba(6, 182, 212, 0.12); color: #0891b2; }
+.tag-industry_l3 { background: rgba(245, 158, 11, 0.12); color: #d97706; }
+
 .tag-concept {
   background: rgba(168, 85, 247, 0.12);
   color: #a855f7;
 }
+.tag-concept_ths { background: rgba(168, 85, 247, 0.12); color: #a855f7; }
 
 .tag-etf {
   background: rgba(34, 197, 94, 0.12);

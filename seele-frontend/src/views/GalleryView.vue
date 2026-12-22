@@ -1,11 +1,9 @@
 <template>
   <div class="gallery-view">
-    <div class="gallery-header">
-      <div>
-        <h1 class="gallery-title">图库管理</h1>
-        <span class="gallery-subtitle">共 {{ images.length }} 张图片</span>
-      </div>
-      <div class="header-actions">
+    <PageHero
+      :description="`共 ${images.length} 张图片`"
+    >
+      <template #actions>
         <input
           ref="fileInput"
           type="file"
@@ -18,8 +16,8 @@
           <span v-if="uploading">上传中 {{ uploadProgress }}%</span>
           <span v-else>+ 上传图片</span>
         </button>
-      </div>
-    </div>
+      </template>
+    </PageHero>
 
     <div
       class="drop-zone"
@@ -82,6 +80,7 @@
 import { ref, onMounted } from 'vue'
 import { galleryApi } from '@/api/gallery'
 import { useToast } from '@/composables/useToast'
+import PageHero from '@/components/common/PageHero.vue'
 
 const toast = useToast()
 
@@ -200,43 +199,12 @@ onMounted(() => {
 .gallery-view {
   height: 100%;
   overflow-y: auto;
-  padding: 24px 28px;
+  padding: 4px 28px 18px;
   box-sizing: border-box;
 
   @media (max-width: 768px) {
-    padding: 16px;
+    padding: 4px 16px 12px;
   }
-}
-
-.gallery-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 20px;
-
-  .gallery-title {
-    font-family: var(--font-display);
-    font-size: 22px;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin: 0;
-    letter-spacing: -0.02em;
-  }
-
-  .gallery-subtitle {
-    display: block;
-    margin-top: 4px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-faint);
-    letter-spacing: 0.1em;
-  }
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .hidden-input {

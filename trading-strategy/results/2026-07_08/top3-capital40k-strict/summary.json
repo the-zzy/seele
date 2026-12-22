@@ -1,0 +1,4243 @@
+{
+  "start": "2026-07-01",
+  "end": "2026-08-31",
+  "exit_mode": "strict",
+  "benchmark_pct": 4.784,
+  "initial_capital": 40000.0,
+  "position_pct": 0.3,
+  "max_positions": 3,
+  "fees": {
+    "commission_rate": 0.00025,
+    "min_commission": 5.0,
+    "stamp_rate": 0.0005,
+    "slippage": 0.001
+  },
+  "summaries": [
+    {
+      "name": "最终形态",
+      "streak": 0,
+      "exit_mode": "strict",
+      "corporate_actions": 2,
+      "initial_capital": 40000.0,
+      "final_equity": 58471.47,
+      "total_return_pct": 46.179,
+      "max_drawdown_pct": -14.285,
+      "sharpe": 2.86,
+      "trades": 44,
+      "wins": 24,
+      "losses": 20,
+      "win_rate_pct": 54.5,
+      "profit_factor": 1.73,
+      "avg_trade_pct": 2.531,
+      "avg_positions": 1.93,
+      "avg_invested_pct": 62.0,
+      "month_returns_pct": {
+        "2026-07": 21.786,
+        "2026-08": 20.029
+      },
+      "open_positions": [
+        {
+          "symbol": "600127",
+          "name": "金健米业",
+          "shares": 1700,
+          "buy_date": "2026-08-21",
+          "buy_price": 9.3994,
+          "last_close": 12.04,
+          "market_value": 20468.0
+        },
+        {
+          "symbol": "002742",
+          "name": "三圣股份",
+          "shares": 3200,
+          "buy_date": "2026-08-31",
+          "buy_price": 5.6256,
+          "last_close": 5.62,
+          "market_value": 17984.0
+        },
+        {
+          "symbol": "000017",
+          "name": "深中华A",
+          "shares": 1600,
+          "buy_date": "2026-08-31",
+          "buy_price": 11.4815,
+          "last_close": 11.21,
+          "market_value": 17936.0
+        }
+      ]
+    },
+    {
+      "name": "2连阳",
+      "streak": 2,
+      "exit_mode": "strict",
+      "corporate_actions": 0,
+      "initial_capital": 40000.0,
+      "final_equity": 32783.94,
+      "total_return_pct": -18.04,
+      "max_drawdown_pct": -23.483,
+      "sharpe": -1.89,
+      "trades": 45,
+      "wins": 12,
+      "losses": 33,
+      "win_rate_pct": 26.7,
+      "profit_factor": 0.64,
+      "avg_trade_pct": -1.078,
+      "avg_positions": 1.91,
+      "avg_invested_pct": 60.5,
+      "month_returns_pct": {
+        "2026-07": -10.672,
+        "2026-08": -8.249
+      },
+      "open_positions": []
+    },
+    {
+      "name": "3连阳",
+      "streak": 3,
+      "exit_mode": "strict",
+      "corporate_actions": 0,
+      "initial_capital": 40000.0,
+      "final_equity": 29398.44,
+      "total_return_pct": -26.504,
+      "max_drawdown_pct": -31.802,
+      "sharpe": -3.15,
+      "trades": 50,
+      "wins": 20,
+      "losses": 30,
+      "win_rate_pct": 40.0,
+      "profit_factor": 0.48,
+      "avg_trade_pct": -1.749,
+      "avg_positions": 1.8,
+      "avg_invested_pct": 57.3,
+      "month_returns_pct": {
+        "2026-07": -24.822,
+        "2026-08": -2.238
+      },
+      "open_positions": [
+        {
+          "symbol": "002456",
+          "name": "欧菲光",
+          "shares": 1300,
+          "buy_date": "2026-08-28",
+          "buy_price": 7.5275,
+          "last_close": 7.71,
+          "market_value": 10023.0
+        }
+      ]
+    },
+    {
+      "name": "4连阳",
+      "streak": 4,
+      "exit_mode": "strict",
+      "corporate_actions": 0,
+      "initial_capital": 40000.0,
+      "final_equity": 49264.68,
+      "total_return_pct": 23.162,
+      "max_drawdown_pct": -15.714,
+      "sharpe": 2.19,
+      "trades": 43,
+      "wins": 20,
+      "losses": 23,
+      "win_rate_pct": 46.5,
+      "profit_factor": 1.34,
+      "avg_trade_pct": 1.281,
+      "avg_positions": 1.86,
+      "avg_invested_pct": 59.7,
+      "month_returns_pct": {
+        "2026-07": 1.82,
+        "2026-08": 20.96
+      },
+      "open_positions": [
+        {
+          "symbol": "600127",
+          "name": "金健米业",
+          "shares": 1500,
+          "buy_date": "2026-08-21",
+          "buy_price": 9.3994,
+          "last_close": 12.04,
+          "market_value": 18060.0
+        }
+      ]
+    },
+    {
+      "name": "更高",
+      "streak": 5,
+      "exit_mode": "strict",
+      "corporate_actions": 2,
+      "initial_capital": 40000.0,
+      "final_equity": 54826.21,
+      "total_return_pct": 37.066,
+      "max_drawdown_pct": -12.749,
+      "sharpe": 2.39,
+      "trades": 43,
+      "wins": 21,
+      "losses": 22,
+      "win_rate_pct": 48.8,
+      "profit_factor": 1.79,
+      "avg_trade_pct": 2.332,
+      "avg_positions": 1.95,
+      "avg_invested_pct": 63.6,
+      "month_returns_pct": {
+        "2026-07": 18.898,
+        "2026-08": 15.279
+      },
+      "open_positions": [
+        {
+          "symbol": "002742",
+          "name": "三圣股份",
+          "shares": 3000,
+          "buy_date": "2026-08-31",
+          "buy_price": 5.6256,
+          "last_close": 5.62,
+          "market_value": 16860.0
+        },
+        {
+          "symbol": "000017",
+          "name": "深中华A",
+          "shares": 1400,
+          "buy_date": "2026-08-31",
+          "buy_price": 11.4815,
+          "last_close": 11.21,
+          "market_value": 15694.0
+        }
+      ]
+    }
+  ],
+  "trades": {
+    "最终形态": [
+      {
+        "symbol": "600707",
+        "name": "彩虹股份",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 800,
+        "buy_price": 16.4164,
+        "sell_price": 15.005,
+        "pnl": -1145.14,
+        "return_pct": -8.716
+      },
+      {
+        "symbol": "003043",
+        "name": "华亚智能",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 100,
+        "buy_price": 97.1771,
+        "sell_price": 99.9699,
+        "pnl": 264.29,
+        "return_pct": 2.718
+      },
+      {
+        "symbol": "600667",
+        "name": "太极实业",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-06",
+        "shares": 500,
+        "buy_price": 29.6496,
+        "sell_price": 27.3826,
+        "pnl": -1150.36,
+        "return_pct": -7.757
+      },
+      {
+        "symbol": "603667",
+        "name": "五洲新春",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 200,
+        "buy_price": 73.4334,
+        "sell_price": 63.5064,
+        "pnl": -2001.74,
+        "return_pct": -13.625
+      },
+      {
+        "symbol": "002050",
+        "name": "三花智控",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 200,
+        "buy_price": 47.7877,
+        "sell_price": 45.4645,
+        "pnl": -479.2,
+        "return_pct": -5.011
+      },
+      {
+        "symbol": "600793",
+        "name": "宜宾纸业",
+        "buy_date": "2026-07-07",
+        "sell_date": "2026-07-08",
+        "shares": 700,
+        "buy_price": 17.6676,
+        "sell_price": 18.3916,
+        "pnl": 490.32,
+        "return_pct": 3.963
+      },
+      {
+        "symbol": "600288",
+        "name": "大恒科技",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-09",
+        "shares": 800,
+        "buy_price": 15.4154,
+        "sell_price": 16.7632,
+        "pnl": 1061.55,
+        "return_pct": 8.604
+      },
+      {
+        "symbol": "002605",
+        "name": "姚记科技",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-09",
+        "shares": 500,
+        "buy_price": 20.02,
+        "sell_price": 19.5305,
+        "pnl": -259.66,
+        "return_pct": -2.593
+      },
+      {
+        "symbol": "000977",
+        "name": "浪潮信息",
+        "buy_date": "2026-07-10",
+        "sell_date": "2026-07-13",
+        "shares": 200,
+        "buy_price": 92.092,
+        "sell_price": 85.4045,
+        "pnl": -1356.04,
+        "return_pct": -7.36
+      },
+      {
+        "symbol": "000063",
+        "name": "中兴通讯",
+        "buy_date": "2026-07-10",
+        "sell_date": "2026-07-13",
+        "shares": 100,
+        "buy_price": 39.3598,
+        "sell_price": 39.518,
+        "pnl": 3.85,
+        "return_pct": 0.098
+      },
+      {
+        "symbol": "600536",
+        "name": "中国软件",
+        "buy_date": "2026-07-14",
+        "sell_date": "2026-07-15",
+        "shares": 400,
+        "buy_price": 31.6917,
+        "sell_price": 31.4485,
+        "pnl": -113.55,
+        "return_pct": -0.895
+      },
+      {
+        "symbol": "603313",
+        "name": "梦百合",
+        "buy_date": "2026-07-14",
+        "sell_date": "2026-07-15",
+        "shares": 1300,
+        "buy_price": 7.8478,
+        "sell_price": 7.9221,
+        "pnl": 81.35,
+        "return_pct": 0.797
+      },
+      {
+        "symbol": "603137",
+        "name": "恒尚节能",
+        "buy_date": "2026-07-09",
+        "sell_date": "2026-07-16",
+        "shares": 500,
+        "buy_price": 24.2342,
+        "sell_price": 32.0179,
+        "pnl": 3873.87,
+        "return_pct": 31.957
+      },
+      {
+        "symbol": "000739",
+        "name": "普洛药业",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-17",
+        "shares": 400,
+        "buy_price": 20.5705,
+        "sell_price": 19.6303,
+        "pnl": -390.01,
+        "return_pct": -4.737
+      },
+      {
+        "symbol": "600664",
+        "name": "哈药股份",
+        "buy_date": "2026-07-17",
+        "sell_date": "2026-07-20",
+        "shares": 2400,
+        "buy_price": 5.0651,
+        "sell_price": 5.3047,
+        "pnl": 558.75,
+        "return_pct": 4.595
+      },
+      {
+        "symbol": "001388",
+        "name": "信通电子",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-21",
+        "shares": 972,
+        "buy_price": 14.015,
+        "sell_price": 24.026,
+        "pnl": 9713.1,
+        "return_pct": 71.301
+      },
+      {
+        "symbol": "603567",
+        "name": "珍宝岛",
+        "buy_date": "2026-07-20",
+        "sell_date": "2026-07-22",
+        "shares": 2300,
+        "buy_price": 5.4655,
+        "sell_price": 5.9041,
+        "pnl": 992.06,
+        "return_pct": 7.889
+      },
+      {
+        "symbol": "600744",
+        "name": "华银电力",
+        "buy_date": "2026-07-22",
+        "sell_date": "2026-07-23",
+        "shares": 2200,
+        "buy_price": 6.8869,
+        "sell_price": 7.8721,
+        "pnl": 2148.87,
+        "return_pct": 14.178
+      },
+      {
+        "symbol": "000600",
+        "name": "建投能源",
+        "buy_date": "2026-07-21",
+        "sell_date": "2026-07-24",
+        "shares": 1400,
+        "buy_price": 8.989,
+        "sell_price": 8.5614,
+        "pnl": -614.56,
+        "return_pct": -4.882
+      },
+      {
+        "symbol": "002439",
+        "name": "启明星辰",
+        "buy_date": "2026-07-23",
+        "sell_date": "2026-07-24",
+        "shares": 1200,
+        "buy_price": 14.014,
+        "sell_price": 13.3167,
+        "pnl": -854.79,
+        "return_pct": -5.081
+      },
+      {
+        "symbol": "001258",
+        "name": "立新能源",
+        "buy_date": "2026-07-24",
+        "sell_date": "2026-07-28",
+        "shares": 1300,
+        "buy_price": 13.003,
+        "sell_price": 12.8871,
+        "pnl": -169.03,
+        "return_pct": -1.0
+      },
+      {
+        "symbol": "002218",
+        "name": "拓日新能",
+        "buy_date": "2026-07-27",
+        "sell_date": "2026-07-28",
+        "shares": 4000,
+        "buy_price": 3.8839,
+        "sell_price": 4.026,
+        "pnl": 550.31,
+        "return_pct": 3.541
+      },
+      {
+        "symbol": "002300",
+        "name": "太阳电缆",
+        "buy_date": "2026-07-27",
+        "sell_date": "2026-07-28",
+        "shares": 2200,
+        "buy_price": 6.967,
+        "sell_price": 7.0629,
+        "pnl": 193.36,
+        "return_pct": 1.261
+      },
+      {
+        "symbol": "000533",
+        "name": "顺钠股份",
+        "buy_date": "2026-07-29",
+        "sell_date": "2026-07-30",
+        "shares": 1500,
+        "buy_price": 10.7908,
+        "sell_price": 10.9091,
+        "pnl": 159.27,
+        "return_pct": 0.984
+      },
+      {
+        "symbol": "600667",
+        "name": "太极实业",
+        "buy_date": "2026-07-29",
+        "sell_date": "2026-07-30",
+        "shares": 900,
+        "buy_price": 18.018,
+        "sell_price": 15.6443,
+        "pnl": -2153.33,
+        "return_pct": -13.275
+      },
+      {
+        "symbol": "603118",
+        "name": "共进股份",
+        "buy_date": "2026-07-29",
+        "sell_date": "2026-07-30",
+        "shares": 900,
+        "buy_price": 17.4174,
+        "sell_price": 14.965,
+        "pnl": -2223.88,
+        "return_pct": -14.182
+      },
+      {
+        "symbol": "000670",
+        "name": "盈方微",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-03",
+        "shares": 2000,
+        "buy_price": 7.2072,
+        "sell_price": 6.7033,
+        "pnl": -1024.52,
+        "return_pct": -7.105
+      },
+      {
+        "symbol": "002131",
+        "name": "利欧股份",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-06",
+        "shares": 3400,
+        "buy_price": 4.2242,
+        "sell_price": 5.4745,
+        "pnl": 4231.71,
+        "return_pct": 29.454
+      },
+      {
+        "symbol": "605179",
+        "name": "一鸣食品",
+        "buy_date": "2026-08-04",
+        "sell_date": "2026-08-06",
+        "shares": 800,
+        "buy_price": 20.02,
+        "sell_price": 21.6383,
+        "pnl": 1276.02,
+        "return_pct": 7.965
+      },
+      {
+        "symbol": "002703",
+        "name": "浙江世宝",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-07",
+        "shares": 1100,
+        "buy_price": 14.004,
+        "sell_price": 15.0749,
+        "pnl": 1159.72,
+        "return_pct": 7.526
+      },
+      {
+        "symbol": "002425",
+        "name": "凯撒文化",
+        "buy_date": "2026-08-07",
+        "sell_date": "2026-08-10",
+        "shares": 4300,
+        "buy_price": 3.8238,
+        "sell_price": 3.3067,
+        "pnl": -2240.77,
+        "return_pct": -13.624
+      },
+      {
+        "symbol": "002428",
+        "name": "云南锗业",
+        "buy_date": "2026-08-10",
+        "sell_date": "2026-08-11",
+        "shares": 100,
+        "buy_price": 104.7046,
+        "sell_price": 100.1797,
+        "pnl": -467.5,
+        "return_pct": -4.463
+      },
+      {
+        "symbol": "600611",
+        "name": "大众交通",
+        "buy_date": "2026-08-07",
+        "sell_date": "2026-08-13",
+        "shares": 3500,
+        "buy_price": 4.7247,
+        "sell_price": 4.8651,
+        "pnl": 472.92,
+        "return_pct": 2.859
+      },
+      {
+        "symbol": "600721",
+        "name": "百花医药",
+        "buy_date": "2026-08-12",
+        "sell_date": "2026-08-14",
+        "shares": 1200,
+        "buy_price": 13.3934,
+        "sell_price": 13.7962,
+        "pnl": 465.09,
+        "return_pct": 2.893
+      },
+      {
+        "symbol": "002149",
+        "name": "西部材料",
+        "buy_date": "2026-08-11",
+        "sell_date": "2026-08-17",
+        "shares": 400,
+        "buy_price": 39.4294,
+        "sell_price": 42.5674,
+        "pnl": 1236.69,
+        "return_pct": 7.839
+      },
+      {
+        "symbol": "603330",
+        "name": "天洋新材",
+        "buy_date": "2026-08-14",
+        "sell_date": "2026-08-18",
+        "shares": 1600,
+        "buy_price": 10.2002,
+        "sell_price": 11.1788,
+        "pnl": 1546.85,
+        "return_pct": 9.475
+      },
+      {
+        "symbol": "002081",
+        "name": "金 螳 螂",
+        "buy_date": "2026-08-17",
+        "sell_date": "2026-08-19",
+        "shares": 3100,
+        "buy_price": 5.5055,
+        "sell_price": 5.6344,
+        "pnl": 380.73,
+        "return_pct": 2.23
+      },
+      {
+        "symbol": "002172",
+        "name": "澳洋健康",
+        "buy_date": "2026-08-18",
+        "sell_date": "2026-08-19",
+        "shares": 3700,
+        "buy_price": 4.6947,
+        "sell_price": 4.036,
+        "pnl": -2454.77,
+        "return_pct": -14.128
+      },
+      {
+        "symbol": "600172",
+        "name": "黄河旋风",
+        "buy_date": "2026-08-19",
+        "sell_date": "2026-08-20",
+        "shares": 1200,
+        "buy_price": 13.5936,
+        "sell_price": 13.4266,
+        "pnl": -218.48,
+        "return_pct": -1.339
+      },
+      {
+        "symbol": "601015",
+        "name": "陕西黑猫",
+        "buy_date": "2026-08-20",
+        "sell_date": "2026-08-21",
+        "shares": 4400,
+        "buy_price": 3.6336,
+        "sell_price": 3.5564,
+        "pnl": -357.46,
+        "return_pct": -2.235
+      },
+      {
+        "symbol": "001301",
+        "name": "尚太科技",
+        "buy_date": "2026-08-20",
+        "sell_date": "2026-08-21",
+        "shares": 300,
+        "buy_price": 62.062,
+        "sell_price": 63.1368,
+        "pnl": 302.97,
+        "return_pct": 1.627
+      },
+      {
+        "symbol": "002209",
+        "name": "达 意 隆",
+        "buy_date": "2026-08-24",
+        "sell_date": "2026-08-26",
+        "shares": 1200,
+        "buy_price": 12.9229,
+        "sell_price": 13.037,
+        "pnl": 119.03,
+        "return_pct": 0.767
+      },
+      {
+        "symbol": "002412",
+        "name": "汉森制药",
+        "buy_date": "2026-08-24",
+        "sell_date": "2026-08-28",
+        "shares": 1400,
+        "buy_price": 10.9109,
+        "sell_price": 13.1169,
+        "pnl": 3069.18,
+        "return_pct": 20.086
+      },
+      {
+        "symbol": "000997",
+        "name": "新 大 陆",
+        "buy_date": "2026-08-27",
+        "sell_date": "2026-08-28",
+        "shares": 900,
+        "buy_price": 20.7207,
+        "sell_price": 20.4895,
+        "pnl": -227.31,
+        "return_pct": -1.219
+      }
+    ],
+    "2连阳": [
+      {
+        "symbol": "000620",
+        "name": "盈新发展",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 3200,
+        "buy_price": 3.7838,
+        "sell_price": 3.5964,
+        "pnl": -615.37,
+        "return_pct": -5.08
+      },
+      {
+        "symbol": "002929",
+        "name": "润建股份",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 200,
+        "buy_price": 72.062,
+        "sell_price": 68.921,
+        "pnl": -645.09,
+        "return_pct": -4.474
+      },
+      {
+        "symbol": "000100",
+        "name": "TCL科技",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 2100,
+        "buy_price": 5.8859,
+        "sell_price": 5.6444,
+        "pnl": -523.14,
+        "return_pct": -4.231
+      },
+      {
+        "symbol": "002965",
+        "name": "祥鑫科技",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 300,
+        "buy_price": 52.9529,
+        "sell_price": 52.957,
+        "pnl": -16.72,
+        "return_pct": -0.105
+      },
+      {
+        "symbol": "601058",
+        "name": "赛轮轮胎",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 1000,
+        "buy_price": 12.2923,
+        "sell_price": 12.8771,
+        "pnl": 568.39,
+        "return_pct": 4.622
+      },
+      {
+        "symbol": "002126",
+        "name": "银轮股份",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 100,
+        "buy_price": 54.5545,
+        "sell_price": 53.4365,
+        "pnl": -124.47,
+        "return_pct": -2.279
+      },
+      {
+        "symbol": "002607",
+        "name": "中公教育",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-09",
+        "shares": 5700,
+        "buy_price": 2.042,
+        "sell_price": 1.8781,
+        "pnl": -949.7,
+        "return_pct": -8.156
+      },
+      {
+        "symbol": "000593",
+        "name": "德龙汇能",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-09",
+        "shares": 500,
+        "buy_price": 24.9649,
+        "sell_price": 22.2078,
+        "pnl": -1394.14,
+        "return_pct": -11.164
+      },
+      {
+        "symbol": "002558",
+        "name": "巨人网络",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-13",
+        "shares": 400,
+        "buy_price": 29.4394,
+        "sell_price": 28.4515,
+        "pnl": -410.85,
+        "return_pct": -3.487
+      },
+      {
+        "symbol": "603496",
+        "name": "恒为科技",
+        "buy_date": "2026-07-10",
+        "sell_date": "2026-07-13",
+        "shares": 500,
+        "buy_price": 24.8748,
+        "sell_price": 25.5045,
+        "pnl": 298.43,
+        "return_pct": 2.399
+      },
+      {
+        "symbol": "002490",
+        "name": "山东墨龙",
+        "buy_date": "2026-07-10",
+        "sell_date": "2026-07-15",
+        "shares": 1500,
+        "buy_price": 7.3173,
+        "sell_price": 8.1418,
+        "pnl": 1220.7,
+        "return_pct": 11.117
+      },
+      {
+        "symbol": "600428",
+        "name": "中远海特",
+        "buy_date": "2026-07-14",
+        "sell_date": "2026-07-15",
+        "shares": 1200,
+        "buy_price": 9.99,
+        "sell_price": 10.5594,
+        "pnl": 667.0,
+        "return_pct": 5.562
+      },
+      {
+        "symbol": "000989",
+        "name": "九芝堂",
+        "buy_date": "2026-07-14",
+        "sell_date": "2026-07-16",
+        "shares": 1300,
+        "buy_price": 9.1591,
+        "sell_price": 9.6503,
+        "pnl": 622.27,
+        "return_pct": 5.224
+      },
+      {
+        "symbol": "002303",
+        "name": "美盈森",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-17",
+        "shares": 2400,
+        "buy_price": 5.015,
+        "sell_price": 4.5355,
+        "pnl": -1166.36,
+        "return_pct": -9.687
+      },
+      {
+        "symbol": "603501",
+        "name": "豪威集团",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-17",
+        "shares": 100,
+        "buy_price": 108.1881,
+        "sell_price": 104.0159,
+        "pnl": -432.42,
+        "return_pct": -3.995
+      },
+      {
+        "symbol": "002100",
+        "name": "天康生物",
+        "buy_date": "2026-07-17",
+        "sell_date": "2026-07-21",
+        "shares": 1700,
+        "buy_price": 7.0971,
+        "sell_price": 6.973,
+        "pnl": -226.85,
+        "return_pct": -1.879
+      },
+      {
+        "symbol": "002881",
+        "name": "美格智能",
+        "buy_date": "2026-07-20",
+        "sell_date": "2026-07-23",
+        "shares": 300,
+        "buy_price": 40.04,
+        "sell_price": 40.3196,
+        "pnl": 67.84,
+        "return_pct": 0.565
+      },
+      {
+        "symbol": "002396",
+        "name": "星网锐捷",
+        "buy_date": "2026-07-20",
+        "sell_date": "2026-07-23",
+        "shares": 400,
+        "buy_price": 30.03,
+        "sell_price": 33.8961,
+        "pnl": 1529.65,
+        "return_pct": 12.729
+      },
+      {
+        "symbol": "600821",
+        "name": "金开新能",
+        "buy_date": "2026-07-22",
+        "sell_date": "2026-07-24",
+        "shares": 1800,
+        "buy_price": 6.4264,
+        "sell_price": 6.3137,
+        "pnl": -218.61,
+        "return_pct": -1.889
+      },
+      {
+        "symbol": "600089",
+        "name": "特变电工",
+        "buy_date": "2026-07-24",
+        "sell_date": "2026-07-28",
+        "shares": 600,
+        "buy_price": 21.1211,
+        "sell_price": 20.2297,
+        "pnl": -550.88,
+        "return_pct": -4.345
+      },
+      {
+        "symbol": "002298",
+        "name": "中电鑫龙",
+        "buy_date": "2026-07-27",
+        "sell_date": "2026-07-28",
+        "shares": 1400,
+        "buy_price": 8.028,
+        "sell_price": 7.962,
+        "pnl": -107.96,
+        "return_pct": -0.96
+      },
+      {
+        "symbol": "600354",
+        "name": "敦煌种业",
+        "buy_date": "2026-07-24",
+        "sell_date": "2026-07-29",
+        "shares": 2000,
+        "buy_price": 6.016,
+        "sell_price": 5.8042,
+        "pnl": -439.44,
+        "return_pct": -3.651
+      },
+      {
+        "symbol": "002212",
+        "name": "天融信",
+        "buy_date": "2026-07-29",
+        "sell_date": "2026-07-30",
+        "shares": 1800,
+        "buy_price": 6.3363,
+        "sell_price": 6.2837,
+        "pnl": -110.37,
+        "return_pct": -0.967
+      },
+      {
+        "symbol": "000676",
+        "name": "智度股份",
+        "buy_date": "2026-07-29",
+        "sell_date": "2026-07-30",
+        "shares": 1600,
+        "buy_price": 7.1872,
+        "sell_price": 6.8032,
+        "pnl": -629.83,
+        "return_pct": -5.475
+      },
+      {
+        "symbol": "000039",
+        "name": "中集集团",
+        "buy_date": "2026-07-30",
+        "sell_date": "2026-07-31",
+        "shares": 1300,
+        "buy_price": 8.6586,
+        "sell_price": 8.6613,
+        "pnl": -12.15,
+        "return_pct": -0.108
+      },
+      {
+        "symbol": "002112",
+        "name": "三变科技",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-05",
+        "shares": 500,
+        "buy_price": 15.6156,
+        "sell_price": 17.1029,
+        "pnl": 729.36,
+        "return_pct": 9.336
+      },
+      {
+        "symbol": "603267",
+        "name": "鸿远电子",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-06",
+        "shares": 300,
+        "buy_price": 52.9329,
+        "sell_price": 51.3486,
+        "pnl": -492.99,
+        "return_pct": -3.103
+      },
+      {
+        "symbol": "600961",
+        "name": "株冶集团",
+        "buy_date": "2026-08-06",
+        "sell_date": "2026-08-11",
+        "shares": 300,
+        "buy_price": 27.3273,
+        "sell_price": 28.5514,
+        "pnl": 352.95,
+        "return_pct": 4.303
+      },
+      {
+        "symbol": "002915",
+        "name": "中欣氟材",
+        "buy_date": "2026-08-07",
+        "sell_date": "2026-08-11",
+        "shares": 700,
+        "buy_price": 18.2783,
+        "sell_price": 17.962,
+        "pnl": -237.65,
+        "return_pct": -1.857
+      },
+      {
+        "symbol": "600162",
+        "name": "香江控股",
+        "buy_date": "2026-08-03",
+        "sell_date": "2026-08-13",
+        "shares": 3400,
+        "buy_price": 3.2032,
+        "sell_price": 4.5654,
+        "pnl": 4613.82,
+        "return_pct": 42.345
+      },
+      {
+        "symbol": "600611",
+        "name": "大众交通",
+        "buy_date": "2026-08-12",
+        "sell_date": "2026-08-13",
+        "shares": 2500,
+        "buy_price": 5.1251,
+        "sell_price": 4.8651,
+        "pnl": -666.06,
+        "return_pct": -5.196
+      },
+      {
+        "symbol": "000859",
+        "name": "国风新材",
+        "buy_date": "2026-08-12",
+        "sell_date": "2026-08-13",
+        "shares": 1200,
+        "buy_price": 10.3904,
+        "sell_price": 9.7502,
+        "pnl": -784.02,
+        "return_pct": -6.285
+      },
+      {
+        "symbol": "603191",
+        "name": "望变电气",
+        "buy_date": "2026-08-14",
+        "sell_date": "2026-08-17",
+        "shares": 800,
+        "buy_price": 16.9669,
+        "sell_price": 15.9141,
+        "pnl": -858.67,
+        "return_pct": -6.324
+      },
+      {
+        "symbol": "603890",
+        "name": "春秋电子",
+        "buy_date": "2026-08-14",
+        "sell_date": "2026-08-17",
+        "shares": 600,
+        "buy_price": 20.4704,
+        "sell_price": 21.0689,
+        "pnl": 342.76,
+        "return_pct": 2.79
+      },
+      {
+        "symbol": "600868",
+        "name": "梅雁吉祥",
+        "buy_date": "2026-08-14",
+        "sell_date": "2026-08-18",
+        "shares": 4100,
+        "buy_price": 2.983,
+        "sell_price": 2.7373,
+        "pnl": -1023.06,
+        "return_pct": -8.362
+      },
+      {
+        "symbol": "600186",
+        "name": "莲花控股",
+        "buy_date": "2026-08-18",
+        "sell_date": "2026-08-19",
+        "shares": 900,
+        "buy_price": 13.0831,
+        "sell_price": 11.5984,
+        "pnl": -1351.43,
+        "return_pct": -11.472
+      },
+      {
+        "symbol": "603738",
+        "name": "泰晶科技",
+        "buy_date": "2026-08-18",
+        "sell_date": "2026-08-19",
+        "shares": 300,
+        "buy_price": 40.4004,
+        "sell_price": 35.8641,
+        "pnl": -1376.26,
+        "return_pct": -11.35
+      },
+      {
+        "symbol": "605358",
+        "name": "立昂微",
+        "buy_date": "2026-08-19",
+        "sell_date": "2026-08-20",
+        "shares": 300,
+        "buy_price": 48.1881,
+        "sell_price": 43.8062,
+        "pnl": -1331.17,
+        "return_pct": -9.205
+      },
+      {
+        "symbol": "000620",
+        "name": "盈新发展",
+        "buy_date": "2026-08-20",
+        "sell_date": "2026-08-21",
+        "shares": 3100,
+        "buy_price": 3.4134,
+        "sell_price": 3.1468,
+        "pnl": -841.21,
+        "return_pct": -7.946
+      },
+      {
+        "symbol": "000407",
+        "name": "胜利股份",
+        "buy_date": "2026-08-20",
+        "sell_date": "2026-08-21",
+        "shares": 2500,
+        "buy_price": 4.2342,
+        "sell_price": 4.1059,
+        "pnl": -335.98,
+        "return_pct": -3.172
+      },
+      {
+        "symbol": "600649",
+        "name": "城投控股",
+        "buy_date": "2026-08-21",
+        "sell_date": "2026-08-24",
+        "shares": 2600,
+        "buy_price": 3.984,
+        "sell_price": 3.8062,
+        "pnl": -477.2,
+        "return_pct": -4.605
+      },
+      {
+        "symbol": "002038",
+        "name": "双鹭药业",
+        "buy_date": "2026-08-24",
+        "sell_date": "2026-08-26",
+        "shares": 1500,
+        "buy_price": 6.9369,
+        "sell_price": 6.2737,
+        "pnl": -1009.52,
+        "return_pct": -9.697
+      },
+      {
+        "symbol": "600613",
+        "name": "神奇制药",
+        "buy_date": "2026-08-24",
+        "sell_date": "2026-08-31",
+        "shares": 1100,
+        "buy_price": 9.3293,
+        "sell_price": 11.1488,
+        "pnl": 1985.34,
+        "return_pct": 19.337
+      },
+      {
+        "symbol": "002716",
+        "name": "湖南白银",
+        "buy_date": "2026-08-25",
+        "sell_date": "2026-08-31",
+        "shares": 900,
+        "buy_price": 11.5615,
+        "sell_price": 10.8292,
+        "pnl": -674.02,
+        "return_pct": -6.475
+      },
+      {
+        "symbol": "603871",
+        "name": "嘉友国际",
+        "buy_date": "2026-08-27",
+        "sell_date": "2026-08-31",
+        "shares": 700,
+        "buy_price": 13.8638,
+        "sell_price": 13.6264,
+        "pnl": -181.01,
+        "return_pct": -1.864
+      }
+    ],
+    "3连阳": [
+      {
+        "symbol": "003043",
+        "name": "华亚智能",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 200,
+        "buy_price": 97.1771,
+        "sell_price": 99.9699,
+        "pnl": 538.57,
+        "return_pct": 2.77
+      },
+      {
+        "symbol": "600378",
+        "name": "昊华科技",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 200,
+        "buy_price": 76.8868,
+        "sell_price": 75.934,
+        "pnl": -208.16,
+        "return_pct": -1.353
+      },
+      {
+        "symbol": "601678",
+        "name": "滨化股份",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 700,
+        "buy_price": 6.8168,
+        "sell_price": 6.9231,
+        "pnl": 61.96,
+        "return_pct": 1.297
+      },
+      {
+        "symbol": "603730",
+        "name": "岱美股份",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 1000,
+        "buy_price": 12.7527,
+        "sell_price": 11.7582,
+        "pnl": -1010.39,
+        "return_pct": -7.92
+      },
+      {
+        "symbol": "002772",
+        "name": "众兴菌业",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 900,
+        "buy_price": 13.5936,
+        "sell_price": 12.6274,
+        "pnl": -885.28,
+        "return_pct": -7.233
+      },
+      {
+        "symbol": "002294",
+        "name": "信立泰",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 300,
+        "buy_price": 40.04,
+        "sell_price": 38.6713,
+        "pnl": -426.41,
+        "return_pct": -3.548
+      },
+      {
+        "symbol": "600288",
+        "name": "大恒科技",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-09",
+        "shares": 800,
+        "buy_price": 15.4154,
+        "sell_price": 16.7632,
+        "pnl": 1061.55,
+        "return_pct": 8.604
+      },
+      {
+        "symbol": "002457",
+        "name": "青龙管业",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-09",
+        "shares": 800,
+        "buy_price": 14.9449,
+        "sell_price": 15.0449,
+        "pnl": 63.99,
+        "return_pct": 0.535
+      },
+      {
+        "symbol": "002747",
+        "name": "埃斯顿",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-09",
+        "shares": 300,
+        "buy_price": 45.6556,
+        "sell_price": 41.4885,
+        "pnl": -1266.37,
+        "return_pct": -9.242
+      },
+      {
+        "symbol": "603501",
+        "name": "豪威集团",
+        "buy_date": "2026-07-10",
+        "sell_date": "2026-07-13",
+        "shares": 200,
+        "buy_price": 106.0459,
+        "sell_price": 102.3875,
+        "pnl": -752.35,
+        "return_pct": -3.546
+      },
+      {
+        "symbol": "003043",
+        "name": "华亚智能",
+        "buy_date": "2026-07-10",
+        "sell_date": "2026-07-13",
+        "shares": 100,
+        "buy_price": 103.103,
+        "sell_price": 87.0129,
+        "pnl": -1623.36,
+        "return_pct": -15.737
+      },
+      {
+        "symbol": "600862",
+        "name": "中航高科",
+        "buy_date": "2026-07-10",
+        "sell_date": "2026-07-14",
+        "shares": 300,
+        "buy_price": 19.5896,
+        "sell_price": 19.7902,
+        "pnl": 47.22,
+        "return_pct": 0.803
+      },
+      {
+        "symbol": "601608",
+        "name": "中信重工",
+        "buy_date": "2026-07-14",
+        "sell_date": "2026-07-15",
+        "shares": 2000,
+        "buy_price": 5.4254,
+        "sell_price": 5.0649,
+        "pnl": -736.04,
+        "return_pct": -6.78
+      },
+      {
+        "symbol": "001395",
+        "name": "亚联机械",
+        "buy_date": "2026-07-14",
+        "sell_date": "2026-07-15",
+        "shares": 400,
+        "buy_price": 30.03,
+        "sell_price": 30.0699,
+        "pnl": -0.05,
+        "return_pct": -0.0
+      },
+      {
+        "symbol": "002379",
+        "name": "宏桥控股",
+        "buy_date": "2026-07-15",
+        "sell_date": "2026-07-16",
+        "shares": 600,
+        "buy_price": 18.1181,
+        "sell_price": 18.5215,
+        "pnl": 226.46,
+        "return_pct": 2.082
+      },
+      {
+        "symbol": "002412",
+        "name": "汉森制药",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-17",
+        "shares": 1600,
+        "buy_price": 6.7567,
+        "sell_price": 6.4236,
+        "pnl": -548.23,
+        "return_pct": -5.069
+      },
+      {
+        "symbol": "603137",
+        "name": "恒尚节能",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-17",
+        "shares": 400,
+        "buy_price": 32.082,
+        "sell_price": 28.8212,
+        "pnl": -1320.12,
+        "return_pct": -10.283
+      },
+      {
+        "symbol": "002309",
+        "name": "中利集团",
+        "buy_date": "2026-07-17",
+        "sell_date": "2026-07-21",
+        "shares": 3600,
+        "buy_price": 2.8128,
+        "sell_price": 2.7572,
+        "pnl": -215.02,
+        "return_pct": -2.122
+      },
+      {
+        "symbol": "002632",
+        "name": "道明光学",
+        "buy_date": "2026-07-20",
+        "sell_date": "2026-07-21",
+        "shares": 1100,
+        "buy_price": 9.5395,
+        "sell_price": 8.5714,
+        "pnl": -1079.64,
+        "return_pct": -10.284
+      },
+      {
+        "symbol": "600881",
+        "name": "亚泰集团",
+        "buy_date": "2026-07-20",
+        "sell_date": "2026-07-21",
+        "shares": 5000,
+        "buy_price": 1.982,
+        "sell_price": 1.6983,
+        "pnl": -1432.65,
+        "return_pct": -14.449
+      },
+      {
+        "symbol": "600744",
+        "name": "华银电力",
+        "buy_date": "2026-07-22",
+        "sell_date": "2026-07-23",
+        "shares": 1400,
+        "buy_price": 6.8869,
+        "sell_price": 7.8721,
+        "pnl": 1363.83,
+        "return_pct": 14.138
+      },
+      {
+        "symbol": "000767",
+        "name": "晋控电力",
+        "buy_date": "2026-07-22",
+        "sell_date": "2026-07-23",
+        "shares": 2500,
+        "buy_price": 3.7838,
+        "sell_price": 4.026,
+        "pnl": 590.44,
+        "return_pct": 6.239
+      },
+      {
+        "symbol": "002895",
+        "name": "川恒股份",
+        "buy_date": "2026-07-22",
+        "sell_date": "2026-07-24",
+        "shares": 300,
+        "buy_price": 32.3074,
+        "sell_price": 33.1341,
+        "pnl": 233.06,
+        "return_pct": 2.403
+      },
+      {
+        "symbol": "002575",
+        "name": "群兴玩具",
+        "buy_date": "2026-07-24",
+        "sell_date": "2026-07-28",
+        "shares": 2100,
+        "buy_price": 4.8148,
+        "sell_price": 4.7652,
+        "pnl": -119.12,
+        "return_pct": -1.178
+      },
+      {
+        "symbol": "603318",
+        "name": "水发燃气",
+        "buy_date": "2026-07-27",
+        "sell_date": "2026-07-28",
+        "shares": 1200,
+        "buy_price": 8.4484,
+        "sell_price": 8.4815,
+        "pnl": 24.6,
+        "return_pct": 0.242
+      },
+      {
+        "symbol": "600158",
+        "name": "中体产业",
+        "buy_date": "2026-07-24",
+        "sell_date": "2026-07-30",
+        "shares": 1500,
+        "buy_price": 6.8969,
+        "sell_price": 6.963,
+        "pnl": 83.99,
+        "return_pct": 0.811
+      },
+      {
+        "symbol": "600667",
+        "name": "太极实业",
+        "buy_date": "2026-07-29",
+        "sell_date": "2026-07-30",
+        "shares": 600,
+        "buy_price": 18.018,
+        "sell_price": 15.6443,
+        "pnl": -1438.89,
+        "return_pct": -13.304
+      },
+      {
+        "symbol": "603118",
+        "name": "共进股份",
+        "buy_date": "2026-07-29",
+        "sell_date": "2026-07-30",
+        "shares": 600,
+        "buy_price": 17.4174,
+        "sell_price": 14.965,
+        "pnl": -1485.92,
+        "return_pct": -14.212
+      },
+      {
+        "symbol": "000975",
+        "name": "山金国际",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-03",
+        "shares": 400,
+        "buy_price": 23.2833,
+        "sell_price": 22.8072,
+        "pnl": -205.0,
+        "return_pct": -2.2
+      },
+      {
+        "symbol": "002946",
+        "name": "新乳业",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-03",
+        "shares": 500,
+        "buy_price": 17.4775,
+        "sell_price": 17.7123,
+        "pnl": 102.98,
+        "return_pct": 1.178
+      },
+      {
+        "symbol": "600600",
+        "name": "青岛啤酒",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-04",
+        "shares": 200,
+        "buy_price": 56.4063,
+        "sell_price": 54.6253,
+        "pnl": -371.67,
+        "return_pct": -3.293
+      },
+      {
+        "symbol": "603682",
+        "name": "锦和商管",
+        "buy_date": "2026-08-04",
+        "sell_date": "2026-08-07",
+        "shares": 900,
+        "buy_price": 10.3103,
+        "sell_price": 11.2687,
+        "pnl": 847.51,
+        "return_pct": 9.128
+      },
+      {
+        "symbol": "002354",
+        "name": "天娱数科",
+        "buy_date": "2026-08-05",
+        "sell_date": "2026-08-07",
+        "shares": 1200,
+        "buy_price": 7.5175,
+        "sell_price": 8.022,
+        "pnl": 590.54,
+        "return_pct": 6.543
+      },
+      {
+        "symbol": "603660",
+        "name": "苏州科达",
+        "buy_date": "2026-08-04",
+        "sell_date": "2026-08-11",
+        "shares": 900,
+        "buy_price": 10.0,
+        "sell_price": 12.0879,
+        "pnl": 1863.68,
+        "return_pct": 20.696
+      },
+      {
+        "symbol": "003040",
+        "name": "楚天龙",
+        "buy_date": "2026-08-10",
+        "sell_date": "2026-08-12",
+        "shares": 700,
+        "buy_price": 12.8128,
+        "sell_price": 12.2677,
+        "pnl": -395.85,
+        "return_pct": -4.411
+      },
+      {
+        "symbol": "603011",
+        "name": "合锻智能",
+        "buy_date": "2026-08-10",
+        "sell_date": "2026-08-13",
+        "shares": 500,
+        "buy_price": 23.4835,
+        "sell_price": 24.5354,
+        "pnl": 509.86,
+        "return_pct": 4.34
+      },
+      {
+        "symbol": "002146",
+        "name": "荣盛发展",
+        "buy_date": "2026-08-13",
+        "sell_date": "2026-08-14",
+        "shares": 8100,
+        "buy_price": 1.2713,
+        "sell_price": 1.1788,
+        "pnl": -763.62,
+        "return_pct": -7.412
+      },
+      {
+        "symbol": "603466",
+        "name": "风语筑",
+        "buy_date": "2026-08-14",
+        "sell_date": "2026-08-17",
+        "shares": 800,
+        "buy_price": 13.7337,
+        "sell_price": 12.5375,
+        "pnl": -972.03,
+        "return_pct": -8.843
+      },
+      {
+        "symbol": "603890",
+        "name": "春秋电子",
+        "buy_date": "2026-08-17",
+        "sell_date": "2026-08-18",
+        "shares": 500,
+        "buy_price": 21.021,
+        "sell_price": 20.2497,
+        "pnl": -400.7,
+        "return_pct": -3.811
+      },
+      {
+        "symbol": "600664",
+        "name": "哈药股份",
+        "buy_date": "2026-08-12",
+        "sell_date": "2026-08-19",
+        "shares": 1200,
+        "buy_price": 8.2783,
+        "sell_price": 9.0509,
+        "pnl": 911.77,
+        "return_pct": 9.174
+      },
+      {
+        "symbol": "603118",
+        "name": "共进股份",
+        "buy_date": "2026-08-18",
+        "sell_date": "2026-08-19",
+        "shares": 500,
+        "buy_price": 20.1701,
+        "sell_price": 17.0929,
+        "pnl": -1552.9,
+        "return_pct": -15.39
+      },
+      {
+        "symbol": "600172",
+        "name": "黄河旋风",
+        "buy_date": "2026-08-19",
+        "sell_date": "2026-08-20",
+        "shares": 700,
+        "buy_price": 13.5936,
+        "sell_price": 13.4266,
+        "pnl": -131.61,
+        "return_pct": -1.382
+      },
+      {
+        "symbol": "600371",
+        "name": "万向德农",
+        "buy_date": "2026-08-20",
+        "sell_date": "2026-08-21",
+        "shares": 1200,
+        "buy_price": 8.0681,
+        "sell_price": 7.7323,
+        "pnl": -417.6,
+        "return_pct": -4.311
+      },
+      {
+        "symbol": "600408",
+        "name": "安泰集团",
+        "buy_date": "2026-08-20",
+        "sell_date": "2026-08-24",
+        "shares": 3200,
+        "buy_price": 2.8528,
+        "sell_price": 2.8571,
+        "pnl": -0.84,
+        "return_pct": -0.009
+      },
+      {
+        "symbol": "600547",
+        "name": "山东黄金",
+        "buy_date": "2026-08-21",
+        "sell_date": "2026-08-24",
+        "shares": 300,
+        "buy_price": 35.8858,
+        "sell_price": 36.4635,
+        "pnl": 157.83,
+        "return_pct": 1.465
+      },
+      {
+        "symbol": "002686",
+        "name": "亿利达",
+        "buy_date": "2026-08-24",
+        "sell_date": "2026-08-27",
+        "shares": 1400,
+        "buy_price": 6.5966,
+        "sell_price": 6.9131,
+        "pnl": 428.25,
+        "return_pct": 4.635
+      },
+      {
+        "symbol": "000065",
+        "name": "北方国际",
+        "buy_date": "2026-08-25",
+        "sell_date": "2026-08-27",
+        "shares": 900,
+        "buy_price": 9.99,
+        "sell_price": 9.94,
+        "pnl": -59.41,
+        "return_pct": -0.66
+      },
+      {
+        "symbol": "603958",
+        "name": "哈森股份",
+        "buy_date": "2026-08-25",
+        "sell_date": "2026-08-27",
+        "shares": 400,
+        "buy_price": 22.6326,
+        "sell_price": 23.5964,
+        "pnl": 370.79,
+        "return_pct": 4.093
+      },
+      {
+        "symbol": "600487",
+        "name": "亨通光电",
+        "buy_date": "2026-08-28",
+        "sell_date": "2026-08-31",
+        "shares": 200,
+        "buy_price": 71.071,
+        "sell_price": 67.3126,
+        "pnl": -768.41,
+        "return_pct": -5.404
+      },
+      {
+        "symbol": "600969",
+        "name": "郴电国际",
+        "buy_date": "2026-08-28",
+        "sell_date": "2026-08-31",
+        "shares": 600,
+        "buy_price": 10.3203,
+        "sell_price": 9.8002,
+        "pnl": -325.01,
+        "return_pct": -5.245
+      }
+    ],
+    "4连阳": [
+      {
+        "symbol": "600707",
+        "name": "彩虹股份",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 800,
+        "buy_price": 16.4164,
+        "sell_price": 15.005,
+        "pnl": -1145.14,
+        "return_pct": -8.716
+      },
+      {
+        "symbol": "002409",
+        "name": "雅克科技",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 100,
+        "buy_price": 216.216,
+        "sell_price": 199.3005,
+        "pnl": -1711.92,
+        "return_pct": -7.916
+      },
+      {
+        "symbol": "002567",
+        "name": "唐人神",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 1400,
+        "buy_price": 3.6236,
+        "sell_price": 3.5065,
+        "pnl": -176.44,
+        "return_pct": -3.474
+      },
+      {
+        "symbol": "002050",
+        "name": "三花智控",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 300,
+        "buy_price": 47.7877,
+        "sell_price": 45.4645,
+        "pnl": -713.79,
+        "return_pct": -4.977
+      },
+      {
+        "symbol": "000700",
+        "name": "模塑科技",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 500,
+        "buy_price": 17.1471,
+        "sell_price": 16.1338,
+        "pnl": -520.67,
+        "return_pct": -6.069
+      },
+      {
+        "symbol": "603638",
+        "name": "艾迪精密",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-08",
+        "shares": 500,
+        "buy_price": 26.7267,
+        "sell_price": 23.8262,
+        "pnl": -1466.23,
+        "return_pct": -10.968
+      },
+      {
+        "symbol": "603823",
+        "name": "百合花",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-09",
+        "shares": 200,
+        "buy_price": 72.5224,
+        "sell_price": 69.0509,
+        "pnl": -711.22,
+        "return_pct": -4.902
+      },
+      {
+        "symbol": "600288",
+        "name": "大恒科技",
+        "buy_date": "2026-07-09",
+        "sell_date": "2026-07-10",
+        "shares": 300,
+        "buy_price": 17.1271,
+        "sell_price": 16.5235,
+        "pnl": -193.57,
+        "return_pct": -3.764
+      },
+      {
+        "symbol": "002841",
+        "name": "视源股份",
+        "buy_date": "2026-07-09",
+        "sell_date": "2026-07-13",
+        "shares": 300,
+        "buy_price": 44.6787,
+        "sell_price": 50.3324,
+        "pnl": 1678.56,
+        "return_pct": 12.518
+      },
+      {
+        "symbol": "603928",
+        "name": "兴业股份",
+        "buy_date": "2026-07-10",
+        "sell_date": "2026-07-13",
+        "shares": 700,
+        "buy_price": 17.3774,
+        "sell_price": 16.9031,
+        "pnl": -347.91,
+        "return_pct": -2.859
+      },
+      {
+        "symbol": "603818",
+        "name": "曲美家居",
+        "buy_date": "2026-07-13",
+        "sell_date": "2026-07-14",
+        "shares": 2200,
+        "buy_price": 3.4534,
+        "sell_price": 3.1768,
+        "pnl": -622.08,
+        "return_pct": -8.182
+      },
+      {
+        "symbol": "600536",
+        "name": "中国软件",
+        "buy_date": "2026-07-14",
+        "sell_date": "2026-07-15",
+        "shares": 400,
+        "buy_price": 31.6917,
+        "sell_price": 31.4485,
+        "pnl": -113.55,
+        "return_pct": -0.895
+      },
+      {
+        "symbol": "603669",
+        "name": "灵康药业",
+        "buy_date": "2026-07-15",
+        "sell_date": "2026-07-16",
+        "shares": 1500,
+        "buy_price": 7.1571,
+        "sell_price": 7.2927,
+        "pnl": 187.86,
+        "return_pct": 1.749
+      },
+      {
+        "symbol": "603367",
+        "name": "辰欣药业",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-17",
+        "shares": 800,
+        "buy_price": 15.3153,
+        "sell_price": 14.1758,
+        "pnl": -927.26,
+        "return_pct": -7.565
+      },
+      {
+        "symbol": "600664",
+        "name": "哈药股份",
+        "buy_date": "2026-07-14",
+        "sell_date": "2026-07-20",
+        "shares": 2700,
+        "buy_price": 3.8038,
+        "sell_price": 5.3047,
+        "pnl": 4035.24,
+        "return_pct": 39.271
+      },
+      {
+        "symbol": "002864",
+        "name": "盘龙药业",
+        "buy_date": "2026-07-17",
+        "sell_date": "2026-07-20",
+        "shares": 300,
+        "buy_price": 30.9609,
+        "sell_price": 28.5414,
+        "pnl": -740.13,
+        "return_pct": -7.964
+      },
+      {
+        "symbol": "000676",
+        "name": "智度股份",
+        "buy_date": "2026-07-20",
+        "sell_date": "2026-07-23",
+        "shares": 1700,
+        "buy_price": 6.5565,
+        "sell_price": 6.8931,
+        "pnl": 556.28,
+        "return_pct": 4.989
+      },
+      {
+        "symbol": "600536",
+        "name": "中国软件",
+        "buy_date": "2026-07-21",
+        "sell_date": "2026-07-23",
+        "shares": 400,
+        "buy_price": 33.2732,
+        "sell_price": 33.9161,
+        "pnl": 240.34,
+        "return_pct": 1.805
+      },
+      {
+        "symbol": "600602",
+        "name": "云赛智联",
+        "buy_date": "2026-07-21",
+        "sell_date": "2026-07-23",
+        "shares": 600,
+        "buy_price": 18.6186,
+        "sell_price": 19.021,
+        "pnl": 225.71,
+        "return_pct": 2.02
+      },
+      {
+        "symbol": "002197",
+        "name": "证通电子",
+        "buy_date": "2026-07-24",
+        "sell_date": "2026-07-27",
+        "shares": 1600,
+        "buy_price": 7.1672,
+        "sell_price": 6.8531,
+        "pnl": -517.91,
+        "return_pct": -4.514
+      },
+      {
+        "symbol": "600396",
+        "name": "华电辽能",
+        "buy_date": "2026-07-24",
+        "sell_date": "2026-07-29",
+        "shares": 800,
+        "buy_price": 15.9359,
+        "sell_price": 16.1438,
+        "pnl": 149.88,
+        "return_pct": 1.175
+      },
+      {
+        "symbol": "000155",
+        "name": "川能动力",
+        "buy_date": "2026-07-24",
+        "sell_date": "2026-07-29",
+        "shares": 1000,
+        "buy_price": 12.1521,
+        "sell_price": 12.6174,
+        "pnl": 448.92,
+        "return_pct": 3.693
+      },
+      {
+        "symbol": "002832",
+        "name": "比音勒芬",
+        "buy_date": "2026-07-28",
+        "sell_date": "2026-07-29",
+        "shares": 500,
+        "buy_price": 23.7237,
+        "sell_price": 24.2557,
+        "pnl": 249.95,
+        "return_pct": 2.106
+      },
+      {
+        "symbol": "600733",
+        "name": "北汽蓝谷",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-03",
+        "shares": 2000,
+        "buy_price": 5.7257,
+        "sell_price": 5.964,
+        "pnl": 460.66,
+        "return_pct": 4.021
+      },
+      {
+        "symbol": "002131",
+        "name": "利欧股份",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-06",
+        "shares": 2700,
+        "buy_price": 4.2242,
+        "sell_price": 5.4745,
+        "pnl": 3358.42,
+        "return_pct": 29.433
+      },
+      {
+        "symbol": "002202",
+        "name": "金风科技",
+        "buy_date": "2026-08-04",
+        "sell_date": "2026-08-10",
+        "shares": 700,
+        "buy_price": 19.2323,
+        "sell_price": 21.6583,
+        "pnl": 1680.62,
+        "return_pct": 12.479
+      },
+      {
+        "symbol": "000506",
+        "name": "招金黄金",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-11",
+        "shares": 900,
+        "buy_price": 13.2833,
+        "sell_price": 18.8711,
+        "pnl": 5010.56,
+        "return_pct": 41.895
+      },
+      {
+        "symbol": "002428",
+        "name": "云南锗业",
+        "buy_date": "2026-08-07",
+        "sell_date": "2026-08-11",
+        "shares": 100,
+        "buy_price": 97.097,
+        "sell_price": 100.1797,
+        "pnl": 293.26,
+        "return_pct": 3.019
+      },
+      {
+        "symbol": "603882",
+        "name": "金域医学",
+        "buy_date": "2026-08-11",
+        "sell_date": "2026-08-12",
+        "shares": 500,
+        "buy_price": 31.031,
+        "sell_price": 30.2397,
+        "pnl": -413.19,
+        "return_pct": -2.662
+      },
+      {
+        "symbol": "600272",
+        "name": "开开实业",
+        "buy_date": "2026-08-12",
+        "sell_date": "2026-08-13",
+        "shares": 1000,
+        "buy_price": 15.7257,
+        "sell_price": 15.984,
+        "pnl": 240.3,
+        "return_pct": 1.528
+      },
+      {
+        "symbol": "600833",
+        "name": "第一医药",
+        "buy_date": "2026-08-12",
+        "sell_date": "2026-08-13",
+        "shares": 1300,
+        "buy_price": 12.012,
+        "sell_price": 11.8681,
+        "pnl": -204.76,
+        "return_pct": -1.311
+      },
+      {
+        "symbol": "600216",
+        "name": "浙江医药",
+        "buy_date": "2026-08-13",
+        "sell_date": "2026-08-14",
+        "shares": 1100,
+        "buy_price": 13.7637,
+        "sell_price": 13.3167,
+        "pnl": -509.11,
+        "return_pct": -3.362
+      },
+      {
+        "symbol": "600288",
+        "name": "大恒科技",
+        "buy_date": "2026-08-14",
+        "sell_date": "2026-08-18",
+        "shares": 1200,
+        "buy_price": 12.012,
+        "sell_price": 11.968,
+        "pnl": -69.96,
+        "return_pct": -0.485
+      },
+      {
+        "symbol": "002357",
+        "name": "富临运业",
+        "buy_date": "2026-08-14",
+        "sell_date": "2026-08-18",
+        "shares": 1400,
+        "buy_price": 10.3303,
+        "sell_price": 10.8292,
+        "pnl": 680.8,
+        "return_pct": 4.706
+      },
+      {
+        "symbol": "603998",
+        "name": "方盛制药",
+        "buy_date": "2026-08-17",
+        "sell_date": "2026-08-18",
+        "shares": 1400,
+        "buy_price": 10.8208,
+        "sell_price": 10.3596,
+        "pnl": -662.9,
+        "return_pct": -4.374
+      },
+      {
+        "symbol": "600583",
+        "name": "海油工程",
+        "buy_date": "2026-08-19",
+        "sell_date": "2026-08-20",
+        "shares": 2500,
+        "buy_price": 5.9259,
+        "sell_price": 6.0939,
+        "pnl": 402.33,
+        "return_pct": 2.715
+      },
+      {
+        "symbol": "603678",
+        "name": "火炬电子",
+        "buy_date": "2026-08-19",
+        "sell_date": "2026-08-20",
+        "shares": 300,
+        "buy_price": 50.2802,
+        "sell_price": 45.954,
+        "pnl": -1314.76,
+        "return_pct": -8.713
+      },
+      {
+        "symbol": "603122",
+        "name": "合富中国",
+        "buy_date": "2026-08-19",
+        "sell_date": "2026-08-21",
+        "shares": 1200,
+        "buy_price": 12.3523,
+        "sell_price": 11.8381,
+        "pnl": -634.13,
+        "return_pct": -4.277
+      },
+      {
+        "symbol": "603395",
+        "name": "XD红四方",
+        "buy_date": "2026-08-21",
+        "sell_date": "2026-08-24",
+        "shares": 500,
+        "buy_price": 29.029,
+        "sell_price": 25.924,
+        "pnl": -1568.96,
+        "return_pct": -10.806
+      },
+      {
+        "symbol": "600722",
+        "name": "金牛化工",
+        "buy_date": "2026-08-24",
+        "sell_date": "2026-08-25",
+        "shares": 1000,
+        "buy_price": 13.7838,
+        "sell_price": 14.006,
+        "pnl": 205.21,
+        "return_pct": 1.488
+      },
+      {
+        "symbol": "000690",
+        "name": "宝新能源",
+        "buy_date": "2026-08-25",
+        "sell_date": "2026-08-27",
+        "shares": 2700,
+        "buy_price": 4.9449,
+        "sell_price": 4.9051,
+        "pnl": -124.22,
+        "return_pct": -0.93
+      },
+      {
+        "symbol": "600785",
+        "name": "新华百货",
+        "buy_date": "2026-08-26",
+        "sell_date": "2026-08-31",
+        "shares": 1200,
+        "buy_price": 11.3113,
+        "sell_price": 11.4985,
+        "pnl": 207.73,
+        "return_pct": 1.53
+      },
+      {
+        "symbol": "600479",
+        "name": "千金药业",
+        "buy_date": "2026-08-28",
+        "sell_date": "2026-08-31",
+        "shares": 1300,
+        "buy_price": 11.8118,
+        "sell_price": 12.1379,
+        "pnl": 405.98,
+        "return_pct": 2.643
+      }
+    ],
+    "更高": [
+      {
+        "symbol": "001229",
+        "name": "魅视科技",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 400,
+        "buy_price": 36.2062,
+        "sell_price": 35.2447,
+        "pnl": -401.63,
+        "return_pct": -2.772
+      },
+      {
+        "symbol": "002430",
+        "name": "杭氧股份",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-03",
+        "shares": 300,
+        "buy_price": 31.3013,
+        "sell_price": 27.4625,
+        "pnl": -1165.75,
+        "return_pct": -12.408
+      },
+      {
+        "symbol": "600667",
+        "name": "太极实业",
+        "buy_date": "2026-07-02",
+        "sell_date": "2026-07-06",
+        "shares": 500,
+        "buy_price": 29.6496,
+        "sell_price": 27.3826,
+        "pnl": -1150.36,
+        "return_pct": -7.757
+      },
+      {
+        "symbol": "603667",
+        "name": "五洲新春",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 200,
+        "buy_price": 73.4334,
+        "sell_price": 63.5064,
+        "pnl": -2001.74,
+        "return_pct": -13.625
+      },
+      {
+        "symbol": "002843",
+        "name": "泰嘉股份",
+        "buy_date": "2026-07-06",
+        "sell_date": "2026-07-07",
+        "shares": 300,
+        "buy_price": 23.2632,
+        "sell_price": 22.8172,
+        "pnl": -147.25,
+        "return_pct": -2.108
+      },
+      {
+        "symbol": "600793",
+        "name": "宜宾纸业",
+        "buy_date": "2026-07-07",
+        "sell_date": "2026-07-08",
+        "shares": 700,
+        "buy_price": 17.6676,
+        "sell_price": 18.3916,
+        "pnl": 490.32,
+        "return_pct": 3.963
+      },
+      {
+        "symbol": "002605",
+        "name": "姚记科技",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-09",
+        "shares": 600,
+        "buy_price": 20.02,
+        "sell_price": 19.5305,
+        "pnl": -309.59,
+        "return_pct": -2.576
+      },
+      {
+        "symbol": "603608",
+        "name": "天创时尚",
+        "buy_date": "2026-07-08",
+        "sell_date": "2026-07-09",
+        "shares": 300,
+        "buy_price": 27.8778,
+        "sell_price": 25.4046,
+        "pnl": -755.79,
+        "return_pct": -9.032
+      },
+      {
+        "symbol": "000977",
+        "name": "浪潮信息",
+        "buy_date": "2026-07-10",
+        "sell_date": "2026-07-13",
+        "shares": 200,
+        "buy_price": 92.092,
+        "sell_price": 85.4045,
+        "pnl": -1356.04,
+        "return_pct": -7.36
+      },
+      {
+        "symbol": "000063",
+        "name": "中兴通讯",
+        "buy_date": "2026-07-10",
+        "sell_date": "2026-07-13",
+        "shares": 100,
+        "buy_price": 39.3598,
+        "sell_price": 39.518,
+        "pnl": 3.85,
+        "return_pct": 0.098
+      },
+      {
+        "symbol": "603313",
+        "name": "梦百合",
+        "buy_date": "2026-07-14",
+        "sell_date": "2026-07-15",
+        "shares": 1400,
+        "buy_price": 7.8478,
+        "sell_price": 7.9221,
+        "pnl": 88.38,
+        "return_pct": 0.804
+      },
+      {
+        "symbol": "603118",
+        "name": "共进股份",
+        "buy_date": "2026-07-14",
+        "sell_date": "2026-07-15",
+        "shares": 600,
+        "buy_price": 14.6747,
+        "sell_price": 12.8571,
+        "pnl": -1104.38,
+        "return_pct": -12.536
+      },
+      {
+        "symbol": "603137",
+        "name": "恒尚节能",
+        "buy_date": "2026-07-09",
+        "sell_date": "2026-07-16",
+        "shares": 500,
+        "buy_price": 24.2342,
+        "sell_price": 32.0179,
+        "pnl": 3873.87,
+        "return_pct": 31.957
+      },
+      {
+        "symbol": "000739",
+        "name": "普洛药业",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-17",
+        "shares": 300,
+        "buy_price": 20.5705,
+        "sell_price": 19.6303,
+        "pnl": -295.0,
+        "return_pct": -4.777
+      },
+      {
+        "symbol": "600664",
+        "name": "哈药股份",
+        "buy_date": "2026-07-17",
+        "sell_date": "2026-07-20",
+        "shares": 2200,
+        "buy_price": 5.0651,
+        "sell_price": 5.3047,
+        "pnl": 511.35,
+        "return_pct": 4.587
+      },
+      {
+        "symbol": "001388",
+        "name": "信通电子",
+        "buy_date": "2026-07-16",
+        "sell_date": "2026-07-21",
+        "shares": 972,
+        "buy_price": 14.015,
+        "sell_price": 24.026,
+        "pnl": 9713.1,
+        "return_pct": 71.301
+      },
+      {
+        "symbol": "603567",
+        "name": "珍宝岛",
+        "buy_date": "2026-07-20",
+        "sell_date": "2026-07-22",
+        "shares": 2000,
+        "buy_price": 5.4655,
+        "sell_price": 5.9041,
+        "pnl": 861.36,
+        "return_pct": 7.876
+      },
+      {
+        "symbol": "000600",
+        "name": "建投能源",
+        "buy_date": "2026-07-21",
+        "sell_date": "2026-07-24",
+        "shares": 1300,
+        "buy_price": 8.989,
+        "sell_price": 8.5614,
+        "pnl": -571.38,
+        "return_pct": -4.887
+      },
+      {
+        "symbol": "002439",
+        "name": "启明星辰",
+        "buy_date": "2026-07-23",
+        "sell_date": "2026-07-24",
+        "shares": 1100,
+        "buy_price": 14.014,
+        "sell_price": 13.3167,
+        "pnl": -784.39,
+        "return_pct": -5.087
+      },
+      {
+        "symbol": "001258",
+        "name": "立新能源",
+        "buy_date": "2026-07-22",
+        "sell_date": "2026-07-28",
+        "shares": 1300,
+        "buy_price": 10.9109,
+        "sell_price": 12.8871,
+        "pnl": 2550.68,
+        "return_pct": 17.976
+      },
+      {
+        "symbol": "002218",
+        "name": "拓日新能",
+        "buy_date": "2026-07-27",
+        "sell_date": "2026-07-28",
+        "shares": 3800,
+        "buy_price": 3.8839,
+        "sell_price": 4.026,
+        "pnl": 522.29,
+        "return_pct": 3.538
+      },
+      {
+        "symbol": "601606",
+        "name": "长城军工",
+        "buy_date": "2026-07-27",
+        "sell_date": "2026-07-28",
+        "shares": 500,
+        "buy_price": 32.2923,
+        "sell_price": 33.5164,
+        "pnl": 593.72,
+        "return_pct": 3.676
+      },
+      {
+        "symbol": "000533",
+        "name": "顺钠股份",
+        "buy_date": "2026-07-29",
+        "sell_date": "2026-07-30",
+        "shares": 1400,
+        "buy_price": 10.7908,
+        "sell_price": 10.9091,
+        "pnl": 147.98,
+        "return_pct": 0.979
+      },
+      {
+        "symbol": "002407",
+        "name": "多氟多",
+        "buy_date": "2026-07-29",
+        "sell_date": "2026-07-30",
+        "shares": 500,
+        "buy_price": 33.033,
+        "sell_price": 30.5294,
+        "pnl": -1269.41,
+        "return_pct": -7.683
+      },
+      {
+        "symbol": "603082",
+        "name": "北自科技",
+        "buy_date": "2026-07-29",
+        "sell_date": "2026-07-31",
+        "shares": 400,
+        "buy_price": 37.7978,
+        "sell_price": 36.4835,
+        "pnl": -543.01,
+        "return_pct": -3.59
+      },
+      {
+        "symbol": "000670",
+        "name": "盈方微",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-03",
+        "shares": 2000,
+        "buy_price": 7.2072,
+        "sell_price": 6.7033,
+        "pnl": -1024.52,
+        "return_pct": -7.105
+      },
+      {
+        "symbol": "600376",
+        "name": "首开股份",
+        "buy_date": "2026-08-03",
+        "sell_date": "2026-08-06",
+        "shares": 3700,
+        "buy_price": 3.8538,
+        "sell_price": 4.0859,
+        "pnl": 841.06,
+        "return_pct": 5.896
+      },
+      {
+        "symbol": "002131",
+        "name": "利欧股份",
+        "buy_date": "2026-08-04",
+        "sell_date": "2026-08-06",
+        "shares": 2800,
+        "buy_price": 5.2853,
+        "sell_price": 5.4745,
+        "pnl": 512.21,
+        "return_pct": 3.46
+      },
+      {
+        "symbol": "002703",
+        "name": "浙江世宝",
+        "buy_date": "2026-07-31",
+        "sell_date": "2026-08-07",
+        "shares": 1100,
+        "buy_price": 14.004,
+        "sell_price": 15.0749,
+        "pnl": 1159.72,
+        "return_pct": 7.526
+      },
+      {
+        "symbol": "002425",
+        "name": "凯撒文化",
+        "buy_date": "2026-08-07",
+        "sell_date": "2026-08-10",
+        "shares": 4000,
+        "buy_price": 3.8238,
+        "sell_price": 3.3067,
+        "pnl": -2085.13,
+        "return_pct": -13.628
+      },
+      {
+        "symbol": "002428",
+        "name": "云南锗业",
+        "buy_date": "2026-08-10",
+        "sell_date": "2026-08-11",
+        "shares": 100,
+        "buy_price": 104.7046,
+        "sell_price": 100.1797,
+        "pnl": -467.5,
+        "return_pct": -4.463
+      },
+      {
+        "symbol": "600611",
+        "name": "大众交通",
+        "buy_date": "2026-08-07",
+        "sell_date": "2026-08-13",
+        "shares": 3200,
+        "buy_price": 4.7247,
+        "sell_price": 4.8651,
+        "pnl": 431.53,
+        "return_pct": 2.853
+      },
+      {
+        "symbol": "600721",
+        "name": "百花医药",
+        "buy_date": "2026-08-12",
+        "sell_date": "2026-08-14",
+        "shares": 1100,
+        "buy_price": 13.3934,
+        "sell_price": 13.7962,
+        "pnl": 425.5,
+        "return_pct": 2.887
+      },
+      {
+        "symbol": "002149",
+        "name": "西部材料",
+        "buy_date": "2026-08-11",
+        "sell_date": "2026-08-17",
+        "shares": 400,
+        "buy_price": 39.4294,
+        "sell_price": 42.5674,
+        "pnl": 1236.69,
+        "return_pct": 7.839
+      },
+      {
+        "symbol": "603330",
+        "name": "天洋新材",
+        "buy_date": "2026-08-14",
+        "sell_date": "2026-08-18",
+        "shares": 1500,
+        "buy_price": 10.2002,
+        "sell_price": 11.1788,
+        "pnl": 1449.55,
+        "return_pct": 9.471
+      },
+      {
+        "symbol": "002081",
+        "name": "金 螳 螂",
+        "buy_date": "2026-08-17",
+        "sell_date": "2026-08-19",
+        "shares": 2800,
+        "buy_price": 5.5055,
+        "sell_price": 5.6344,
+        "pnl": 342.92,
+        "return_pct": 2.224
+      },
+      {
+        "symbol": "002172",
+        "name": "澳洋健康",
+        "buy_date": "2026-08-18",
+        "sell_date": "2026-08-19",
+        "shares": 3500,
+        "buy_price": 4.6947,
+        "sell_price": 4.036,
+        "pnl": -2322.62,
+        "return_pct": -14.131
+      },
+      {
+        "symbol": "603556",
+        "name": "海兴电力",
+        "buy_date": "2026-08-20",
+        "sell_date": "2026-08-21",
+        "shares": 600,
+        "buy_price": 27.047,
+        "sell_price": 25.7243,
+        "pnl": -811.38,
+        "return_pct": -4.998
+      },
+      {
+        "symbol": "600583",
+        "name": "海油工程",
+        "buy_date": "2026-08-20",
+        "sell_date": "2026-08-24",
+        "shares": 2400,
+        "buy_price": 6.1361,
+        "sell_price": 6.0939,
+        "pnl": -118.66,
+        "return_pct": -0.806
+      },
+      {
+        "symbol": "601083",
+        "name": "锦江航运",
+        "buy_date": "2026-08-25",
+        "sell_date": "2026-08-26",
+        "shares": 1200,
+        "buy_price": 13.1231,
+        "sell_price": 12.8771,
+        "pnl": -312.93,
+        "return_pct": -1.986
+      },
+      {
+        "symbol": "002412",
+        "name": "汉森制药",
+        "buy_date": "2026-08-24",
+        "sell_date": "2026-08-28",
+        "shares": 1400,
+        "buy_price": 10.9109,
+        "sell_price": 13.1169,
+        "pnl": 3069.18,
+        "return_pct": 20.086
+      },
+      {
+        "symbol": "000997",
+        "name": "新 大 陆",
+        "buy_date": "2026-08-27",
+        "sell_date": "2026-08-28",
+        "shares": 700,
+        "buy_price": 20.7207,
+        "sell_price": 20.4895,
+        "pnl": -179.02,
+        "return_pct": -1.234
+      },
+      {
+        "symbol": "600613",
+        "name": "神奇制药",
+        "buy_date": "2026-08-19",
+        "sell_date": "2026-08-31",
+        "shares": 1900,
+        "buy_price": 8.1982,
+        "sell_price": 11.1488,
+        "pnl": 5585.35,
+        "return_pct": 35.846
+      }
+    ]
+  },
+  "curves": {
+    "最终形态": [
+      {
+        "date": "2026-07-01",
+        "equity": 40000.0,
+        "cash": 40000.0,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-02",
+        "equity": 40226.36,
+        "cash": 2309.36,
+        "invested": 37917.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-03",
+        "equity": 39269.34,
+        "cash": 24289.34,
+        "invested": 14980.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-06",
+        "equity": 36652.57,
+        "cash": 13714.57,
+        "invested": 22938.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-07",
+        "equity": 36674.5,
+        "cash": 23115.5,
+        "invested": 13559.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-08",
+        "equity": 37273.86,
+        "cash": 13625.86,
+        "invested": 23648.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-09",
+        "equity": 37257.96,
+        "cash": 24657.96,
+        "invested": 12600.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-10",
+        "equity": 37576.75,
+        "cash": 2293.58,
+        "invested": 35283.17,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-13",
+        "equity": 38020.77,
+        "cash": 23305.77,
+        "invested": 14715.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-14",
+        "equity": 40368.92,
+        "cash": 416.92,
+        "invested": 39952.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-15",
+        "equity": 41078.58,
+        "cash": 23273.58,
+        "invested": 17805.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-16",
+        "equity": 39325.72,
+        "cash": 17413.72,
+        "invested": 21912.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-17",
+        "equity": 49935.07,
+        "cash": 13095.79,
+        "invested": 36839.28,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-20",
+        "equity": 52436.96,
+        "cash": 13240.12,
+        "invested": 39196.84,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-21",
+        "equity": 50833.26,
+        "cash": 23986.26,
+        "invested": 26847.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-22",
+        "equity": 52675.74,
+        "cash": 22397.74,
+        "invested": 30278.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-23",
+        "equity": 52754.95,
+        "cash": 22880.95,
+        "invested": 29874.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-24",
+        "equity": 50853.08,
+        "cash": 33914.08,
+        "invested": 16939.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-27",
+        "equity": 55042.25,
+        "cash": 3041.25,
+        "invested": 52001.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-28",
+        "equity": 51397.61,
+        "cash": 51397.61,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-29",
+        "equity": 52135.58,
+        "cash": 3304.58,
+        "invested": 48831.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-30",
+        "equity": 47179.67,
+        "cash": 47179.67,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-31",
+        "equity": 48714.53,
+        "cash": 2983.53,
+        "invested": 45731.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-03",
+        "equity": 50034.41,
+        "cash": 16378.41,
+        "invested": 33656.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-04",
+        "equity": 52451.41,
+        "cash": 357.41,
+        "invested": 52094.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-05",
+        "equity": 56215.41,
+        "cash": 357.41,
+        "invested": 55858.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-06",
+        "equity": 54238.48,
+        "cash": 36253.48,
+        "invested": 17985.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-07",
+        "equity": 50722.65,
+        "cash": 19833.65,
+        "invested": 30889.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-10",
+        "equity": 49782.85,
+        "cash": 23564.85,
+        "invested": 26218.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-11",
+        "equity": 51366.05,
+        "cash": 17796.05,
+        "invested": 33570.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-12",
+        "equity": 53194.0,
+        "cash": 1719.0,
+        "invested": 51475.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-13",
+        "equity": 53261.44,
+        "cash": 18733.44,
+        "invested": 34528.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-14",
+        "equity": 53482.28,
+        "cash": 18950.28,
+        "invested": 34532.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-17",
+        "equity": 55733.68,
+        "cash": 18891.68,
+        "invested": 36842.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-18",
+        "equity": 55438.48,
+        "cash": 19388.48,
+        "invested": 36050.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-19",
+        "equity": 52748.55,
+        "cash": 35444.55,
+        "invested": 17304.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-20",
+        "equity": 52020.79,
+        "cash": 16926.79,
+        "invested": 35094.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-21",
+        "equity": 49444.91,
+        "cash": 35504.91,
+        "invested": 13940.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-24",
+        "equity": 50268.16,
+        "cash": 4712.16,
+        "invested": 45556.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-25",
+        "equity": 54001.16,
+        "cash": 4712.16,
+        "invested": 49289.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-26",
+        "equity": 55329.68,
+        "cash": 20343.68,
+        "invested": 34986.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-27",
+        "equity": 58436.05,
+        "cash": 1690.05,
+        "invested": 56746.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-28",
+        "equity": 58474.8,
+        "cash": 38465.8,
+        "invested": 20009.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-31",
+        "equity": 58471.47,
+        "cash": 2083.47,
+        "invested": 56388.0,
+        "positions": 3
+      }
+    ],
+    "2连阳": [
+      {
+        "date": "2026-07-01",
+        "equity": 40000.0,
+        "cash": 40000.0,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-02",
+        "equity": 39274.16,
+        "cash": 1104.16,
+        "invested": 38170.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-03",
+        "equity": 38216.4,
+        "cash": 38216.4,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-06",
+        "equity": 39330.8,
+        "cash": 4567.8,
+        "invested": 34763.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-07",
+        "equity": 38643.61,
+        "cash": 38643.61,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-08",
+        "equity": 37373.74,
+        "cash": 2730.74,
+        "invested": 34643.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-09",
+        "equity": 35847.01,
+        "cash": 24519.01,
+        "invested": 11328.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-10",
+        "equity": 37299.62,
+        "cash": 1095.62,
+        "invested": 36204.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-13",
+        "equity": 37596.4,
+        "cash": 25206.4,
+        "invested": 12390.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-14",
+        "equity": 39883.52,
+        "cash": 1301.52,
+        "invested": 38582.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-15",
+        "equity": 39150.17,
+        "cash": 26163.17,
+        "invested": 12987.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-16",
+        "equity": 38913.51,
+        "cash": 15832.51,
+        "invested": 23081.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-17",
+        "equity": 37115.51,
+        "cash": 25028.51,
+        "invested": 12087.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-20",
+        "equity": 36482.51,
+        "cash": 994.51,
+        "invested": 35488.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-21",
+        "equity": 38054.71,
+        "cash": 12837.71,
+        "invested": 25217.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-22",
+        "equity": 40526.16,
+        "cash": 1265.16,
+        "invested": 39261.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-23",
+        "equity": 39532.65,
+        "cash": 26896.65,
+        "invested": 12636.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-24",
+        "equity": 37349.91,
+        "cash": 13535.91,
+        "invested": 23814.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-27",
+        "equity": 38151.68,
+        "cash": 2291.68,
+        "invested": 35860.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-28",
+        "equity": 37234.73,
+        "cash": 25554.73,
+        "invested": 11680.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-29",
+        "equity": 37589.43,
+        "cash": 14237.43,
+        "invested": 23352.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-30",
+        "equity": 36460.87,
+        "cash": 25150.87,
+        "invested": 11310.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-31",
+        "equity": 35731.3,
+        "cash": 12702.3,
+        "invested": 23029.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-03",
+        "equity": 35808.42,
+        "cash": 1806.42,
+        "invested": 34002.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-04",
+        "equity": 36757.42,
+        "cash": 1806.42,
+        "invested": 34951.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-05",
+        "equity": 37497.59,
+        "cash": 10348.59,
+        "invested": 27149.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-06",
+        "equity": 37562.27,
+        "cash": 17537.27,
+        "invested": 20025.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-07",
+        "equity": 38994.49,
+        "cash": 4737.49,
+        "invested": 34257.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-10",
+        "equity": 39942.49,
+        "cash": 4737.49,
+        "invested": 35205.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-11",
+        "equity": 40441.76,
+        "cash": 25855.76,
+        "invested": 14586.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-12",
+        "equity": 41977.51,
+        "cash": 564.51,
+        "invested": 41413.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-13",
+        "equity": 39915.39,
+        "cash": 39915.39,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-08-14",
+        "equity": 39461.34,
+        "cash": 1814.34,
+        "invested": 37647.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-17",
+        "equity": 38685.26,
+        "cash": 27164.26,
+        "invested": 11521.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-18",
+        "equity": 38048.54,
+        "cash": 14471.54,
+        "invested": 23577.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-19",
+        "equity": 34690.28,
+        "cash": 21187.28,
+        "invested": 13503.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-20",
+        "equity": 33565.41,
+        "cash": 13140.41,
+        "invested": 20425.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-21",
+        "equity": 32865.01,
+        "cash": 22777.01,
+        "invested": 10088.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-24",
+        "equity": 32430.51,
+        "cash": 11985.51,
+        "invested": 20445.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-25",
+        "equity": 32120.11,
+        "cash": 1575.11,
+        "invested": 30545.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-26",
+        "equity": 32768.99,
+        "cash": 10975.99,
+        "invested": 21793.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-27",
+        "equity": 33941.29,
+        "cash": 1266.29,
+        "invested": 32675.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-28",
+        "equity": 34988.29,
+        "cash": 1266.29,
+        "invested": 33722.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-31",
+        "equity": 32783.94,
+        "cash": 32783.94,
+        "invested": 0.0,
+        "positions": 0
+      }
+    ],
+    "3连阳": [
+      {
+        "date": "2026-07-01",
+        "equity": 40000.0,
+        "cash": 40000.0,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-02",
+        "equity": 42464.46,
+        "cash": 400.46,
+        "invested": 42064.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-03",
+        "equity": 40392.37,
+        "cash": 40392.37,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-06",
+        "equity": 39436.41,
+        "cash": 3378.41,
+        "invested": 36058.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-07",
+        "equity": 38070.29,
+        "cash": 38070.29,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-08",
+        "equity": 39372.34,
+        "cash": 70.34,
+        "invested": 39302.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-09",
+        "equity": 37929.47,
+        "cash": 37929.47,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-10",
+        "equity": 36453.81,
+        "cash": 517.81,
+        "invested": 35936.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-13",
+        "equity": 35677.89,
+        "cash": 29671.89,
+        "invested": 6006.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-14",
+        "equity": 35064.14,
+        "cash": 12728.14,
+        "invested": 22336.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-15",
+        "equity": 35185.02,
+        "cash": 23989.02,
+        "invested": 11196.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-16",
+        "equity": 35009.72,
+        "cash": 11437.72,
+        "invested": 23572.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-17",
+        "equity": 32595.87,
+        "cash": 23091.87,
+        "invested": 9504.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-20",
+        "equity": 32727.49,
+        "cash": 2678.49,
+        "invested": 30049.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-21",
+        "equity": 30495.69,
+        "cash": 30495.69,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-22",
+        "equity": 33181.56,
+        "cash": 1687.4,
+        "invested": 31494.16,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-23",
+        "equity": 32836.74,
+        "cash": 22752.75,
+        "invested": 10083.99,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-24",
+        "equity": 31692.58,
+        "cash": 12216.58,
+        "invested": 19476.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-27",
+        "equity": 32667.45,
+        "cash": 2073.45,
+        "invested": 30594.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-28",
+        "equity": 32558.15,
+        "cash": 22238.15,
+        "invested": 10320.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-29",
+        "equity": 31980.91,
+        "cash": 966.91,
+        "invested": 31014.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-30",
+        "equity": 29747.67,
+        "cash": 29747.67,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-31",
+        "equity": 30071.37,
+        "cash": 399.37,
+        "invested": 29672.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-03",
+        "equity": 29597.38,
+        "cash": 18359.38,
+        "invested": 11238.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-04",
+        "equity": 29380.72,
+        "cash": 10984.72,
+        "invested": 18396.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-05",
+        "equity": 30785.71,
+        "cash": 1958.71,
+        "invested": 28827.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-06",
+        "equity": 31748.71,
+        "cash": 1958.71,
+        "invested": 29790.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-07",
+        "equity": 32498.04,
+        "cash": 21707.04,
+        "invested": 10791.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-10",
+        "equity": 32785.35,
+        "cash": 986.35,
+        "invested": 31799.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-11",
+        "equity": 32700.02,
+        "cash": 11855.02,
+        "invested": 20845.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-12",
+        "equity": 33571.2,
+        "cash": 10494.2,
+        "invested": 23077.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-13",
+        "equity": 32881.5,
+        "cash": 12448.5,
+        "invested": 20433.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-14",
+        "equity": 31743.19,
+        "cash": 10995.19,
+        "invested": 20748.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-17",
+        "equity": 31856.64,
+        "cash": 10499.64,
+        "invested": 21357.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-18",
+        "equity": 30973.37,
+        "cash": 10524.37,
+        "invested": 20449.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-19",
+        "equity": 30485.73,
+        "cash": 20391.73,
+        "invested": 10094.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-20",
+        "equity": 30271.83,
+        "cash": 10959.83,
+        "invested": 19312.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-21",
+        "equity": 29757.15,
+        "cash": 9458.15,
+        "invested": 20299.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-24",
+        "equity": 28959.78,
+        "cash": 20279.78,
+        "invested": 8680.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-25",
+        "equity": 29659.75,
+        "cash": 2225.75,
+        "invested": 27434.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-26",
+        "equity": 30586.75,
+        "cash": 2225.75,
+        "invested": 28361.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-27",
+        "equity": 30259.63,
+        "cash": 30259.63,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-08-28",
+        "equity": 29739.47,
+        "cash": 52.47,
+        "invested": 29687.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-31",
+        "equity": 29398.44,
+        "cash": 19375.44,
+        "invested": 10023.0,
+        "positions": 1
+      }
+    ],
+    "4连阳": [
+      {
+        "date": "2026-07-01",
+        "equity": 40000.0,
+        "cash": 40000.0,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-02",
+        "equity": 39740.81,
+        "cash": 156.81,
+        "invested": 39584.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-03",
+        "equity": 36966.51,
+        "cash": 36966.51,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-06",
+        "equity": 35453.27,
+        "cash": 678.27,
+        "invested": 34775.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-07",
+        "equity": 35613.69,
+        "cash": 22363.69,
+        "invested": 13250.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-08",
+        "equity": 33714.32,
+        "cash": 19756.32,
+        "invested": 13958.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-09",
+        "equity": 35510.86,
+        "cash": 15002.83,
+        "invested": 20508.03,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-10",
+        "equity": 36512.25,
+        "cash": 7783.24,
+        "invested": 28729.01,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-13",
+        "equity": 34239.07,
+        "cash": 27089.07,
+        "invested": 7150.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-14",
+        "equity": 34728.65,
+        "cash": 11112.65,
+        "invested": 23616.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-15",
+        "equity": 37228.04,
+        "cash": 12940.04,
+        "invested": 24288.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-16",
+        "equity": 37485.39,
+        "cash": 11611.39,
+        "invested": 25874.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-17",
+        "equity": 36889.08,
+        "cash": 13648.08,
+        "invested": 23241.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-20",
+        "equity": 36138.6,
+        "cash": 25360.6,
+        "invested": 10778.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-21",
+        "equity": 37570.14,
+        "cash": 870.14,
+        "invested": 36700.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-22",
+        "equity": 38756.14,
+        "cash": 870.14,
+        "invested": 37886.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-23",
+        "equity": 37534.06,
+        "cash": 37534.06,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-24",
+        "equity": 35666.73,
+        "cash": 1150.73,
+        "invested": 34516.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-27",
+        "equity": 36709.27,
+        "cash": 12105.27,
+        "invested": 24604.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-28",
+        "equity": 38837.42,
+        "cash": 238.42,
+        "invested": 38599.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-29",
+        "equity": 37864.89,
+        "cash": 37864.89,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-30",
+        "equity": 37864.89,
+        "cash": 37864.89,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-31",
+        "equity": 40728.11,
+        "cash": 3038.11,
+        "invested": 37690.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-03",
+        "equity": 42045.21,
+        "cash": 14955.21,
+        "invested": 27090.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-04",
+        "equity": 42998.13,
+        "cash": 1487.59,
+        "invested": 41510.54,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-05",
+        "equity": 44830.65,
+        "cash": 1487.59,
+        "invested": 43343.06,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-06",
+        "equity": 45480.4,
+        "cash": 16256.4,
+        "invested": 29224.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-07",
+        "equity": 48126.7,
+        "cash": 6541.7,
+        "invested": 41585.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-10",
+        "equity": 49893.95,
+        "cash": 21689.95,
+        "invested": 28204.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-11",
+        "equity": 48877.92,
+        "cash": 33147.92,
+        "invested": 15730.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-12",
+        "equity": 50410.91,
+        "cash": 16903.91,
+        "invested": 33507.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-13",
+        "equity": 47896.64,
+        "cash": 33145.64,
+        "invested": 14751.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-14",
+        "equity": 49360.8,
+        "cash": 18894.8,
+        "invested": 30466.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-17",
+        "equity": 49536.67,
+        "cash": 3740.67,
+        "invested": 45796.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-18",
+        "equity": 47729.59,
+        "cash": 47729.59,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-08-19",
+        "equity": 46893.91,
+        "cash": 2992.91,
+        "invested": 43901.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-20",
+        "equity": 47025.35,
+        "cash": 31989.35,
+        "invested": 15036.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-21",
+        "equity": 43649.44,
+        "cash": 17559.44,
+        "invested": 26090.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-24",
+        "equity": 43791.21,
+        "cash": 16721.21,
+        "invested": 27070.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-25",
+        "equity": 44634.85,
+        "cash": 17358.85,
+        "invested": 27276.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-26",
+        "equity": 45495.29,
+        "cash": 3780.29,
+        "invested": 41715.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-27",
+        "equity": 47162.41,
+        "cash": 17012.41,
+        "invested": 30150.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-28",
+        "equity": 51540.07,
+        "cash": 1652.07,
+        "invested": 49888.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-31",
+        "equity": 49264.68,
+        "cash": 31204.68,
+        "invested": 18060.0,
+        "positions": 1
+      }
+    ],
+    "更高": [
+      {
+        "date": "2026-07-01",
+        "equity": 40000.0,
+        "cash": 40000.0,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-02",
+        "equity": 39744.34,
+        "cash": 1287.34,
+        "invested": 38457.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-03",
+        "equity": 38582.81,
+        "cash": 23602.81,
+        "invested": 14980.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-06",
+        "equity": 36505.62,
+        "cash": 15606.62,
+        "invested": 20899.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-07",
+        "equity": 36319.92,
+        "cash": 22760.92,
+        "invested": 13559.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-08",
+        "equity": 34900.25,
+        "cash": 15238.25,
+        "invested": 19662.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-09",
+        "equity": 35036.11,
+        "cash": 22436.11,
+        "invested": 12600.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-10",
+        "equity": 35354.9,
+        "cash": 71.73,
+        "invested": 35283.17,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-13",
+        "equity": 35798.92,
+        "cash": 21083.92,
+        "invested": 14715.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-14",
+        "equity": 38049.15,
+        "cash": 1282.15,
+        "invested": 36767.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-15",
+        "equity": 37872.92,
+        "cash": 20067.92,
+        "invested": 17805.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-16",
+        "equity": 36077.12,
+        "cash": 16265.12,
+        "invested": 19812.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-17",
+        "equity": 46771.43,
+        "cash": 10998.15,
+        "invested": 35773.28,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-20",
+        "equity": 49193.55,
+        "cash": 11721.71,
+        "invested": 37471.84,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-21",
+        "equity": 47458.75,
+        "cash": 23366.75,
+        "invested": 24092.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-22",
+        "equity": 47182.85,
+        "cash": 20974.85,
+        "invested": 26208.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-07-23",
+        "equity": 48836.45,
+        "cash": 5554.45,
+        "invested": 43282.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-24",
+        "equity": 48248.76,
+        "cash": 31309.76,
+        "invested": 16939.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-27",
+        "equity": 52765.89,
+        "cash": 394.89,
+        "invested": 52371.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-28",
+        "equity": 49165.62,
+        "cash": 49165.62,
+        "invested": 0.0,
+        "positions": 0
+      },
+      {
+        "date": "2026-07-29",
+        "equity": 50100.93,
+        "cash": 2407.93,
+        "invested": 47693.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-07-30",
+        "equity": 47828.09,
+        "cash": 32920.09,
+        "invested": 14908.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-07-31",
+        "equity": 47559.4,
+        "cash": 17672.4,
+        "invested": 29887.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-03",
+        "equity": 48631.03,
+        "cash": 16803.03,
+        "invested": 31828.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-04",
+        "equity": 49134.24,
+        "cash": 1999.24,
+        "invested": 47135.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-05",
+        "equity": 51471.24,
+        "cash": 1999.24,
+        "invested": 49472.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-06",
+        "equity": 50405.54,
+        "cash": 32420.54,
+        "invested": 17985.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-07",
+        "equity": 47045.27,
+        "cash": 18565.27,
+        "invested": 28480.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-10",
+        "equity": 46154.96,
+        "cash": 21304.96,
+        "invested": 24850.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-11",
+        "equity": 47600.16,
+        "cash": 15536.16,
+        "invested": 32064.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-12",
+        "equity": 49295.45,
+        "cash": 798.45,
+        "invested": 48497.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-13",
+        "equity": 49432.08,
+        "cash": 16354.08,
+        "invested": 33078.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-14",
+        "equity": 49676.01,
+        "cash": 16212.01,
+        "invested": 33464.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-17",
+        "equity": 51726.06,
+        "cash": 17805.06,
+        "invested": 33921.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-18",
+        "equity": 51394.47,
+        "cash": 18123.47,
+        "invested": 33271.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-19",
+        "equity": 47201.03,
+        "cash": 32419.03,
+        "invested": 14782.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-20",
+        "equity": 48216.1,
+        "cash": 1454.1,
+        "invested": 46762.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-21",
+        "equity": 48663.94,
+        "cash": 16875.94,
+        "invested": 31788.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-24",
+        "equity": 50712.72,
+        "cash": 16208.72,
+        "invested": 34504.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-25",
+        "equity": 52866.99,
+        "cash": 455.99,
+        "invested": 52411.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-26",
+        "equity": 54266.8,
+        "cash": 15895.8,
+        "invested": 38371.0,
+        "positions": 2
+      },
+      {
+        "date": "2026-08-27",
+        "equity": 57689.31,
+        "cash": 1386.31,
+        "invested": 56303.0,
+        "positions": 3
+      },
+      {
+        "date": "2026-08-28",
+        "equity": 57626.22,
+        "cash": 34066.22,
+        "invested": 23560.0,
+        "positions": 1
+      },
+      {
+        "date": "2026-08-31",
+        "equity": 54826.21,
+        "cash": 22272.21,
+        "invested": 32554.0,
+        "positions": 2
+      }
+    ]
+  }
+}

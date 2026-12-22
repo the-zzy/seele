@@ -27,10 +27,92 @@ from app.database import SessionLocal, get_db
 from app.response import success
 from app.routes.stock_indicator import _build_indicator_for_symbol, _calc_indicator_stats, INDICATOR_FIELDS
 from app.sync_worker import _fetch_akshare_batch, _fetch_baostock_chunk, _fetch_akshare_single
+from app.services.sector_levels import fetch_sector_levels, save_sector_levels, sync_concept_catalog
+from app.services.sector_history import sync_sector_history
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/sync", tags=["数据同步"])
+
+
+def _run_sector_levels(task_id):
+    db = SessionLocal()
+    try:
+        boards, members = fetch_sector_levels(lambda current, total: _update_task_progress(task_id, current, total))
+        _finish_task(task_id, result=save_sector_levels(db, boards, members))
+    except Exception as exc:
+        logger.exception('三级行业同步失败')
+        _finish_task(task_id, error=str(exc))
+    finally:
+        db.close()
+
+
+@router.post('/sector-levels')
+def sync_sector_levels():
+    """后台同步全市场东方财富三级行业及当日涨跌幅。"""
+    with _task_lock:
+        existing = next((t for t in _task_registry.values()
+                         if t.get('job_type') == 'sector_levels' and t['status'] == 'running'), None)
+    if existing:
+        return success({'task_id': existing['task_id']})
+    task_id = str(uuid.uuid4())
+    _register_task(task_id, date.today().isoformat(), job_type='sector_levels')
+    threading.Thread(target=_run_sector_levels, args=(task_id,), daemon=True).start()
+    return success({'task_id': task_id})
+
+
+def _run_sector_history(task_id):
+    try:
+        result = sync_sector_history(lambda current, total: _update_task_progress(task_id, current, total))
+        _finish_task(task_id, result=result,
+                     error=f'{result["failed"]} 个板块同步失败' if result['failed'] else None)
+    except Exception as exc:
+        logger.exception('三级板块历史同步失败')
+        _finish_task(task_id, error=str(exc))
+
+
+@router.post('/sector-history')
+def sync_sector_history_route():
+    """后台增量补齐三级板块历史日线。"""
+    with _task_lock:
+        existing = next((t for t in _task_registry.values()
+                         if t.get('job_type') == 'sector_history' and t['status'] == 'running'), None)
+    if existing:
+        return success({'task_id': existing['task_id']})
+    task_id = str(uuid.uuid4())
+    _register_task(task_id, date.today().isoformat(), job_type='sector_history')
+    threading.Thread(target=_run_sector_history, args=(task_id,), daemon=True).start()
+    return success({'task_id': task_id})
+
+
+def _run_market_boards(task_id):
+    db = SessionLocal()
+    try:
+        catalog = sync_concept_catalog(
+            db, lambda current, total: _update_task_progress(task_id, current, total))
+        history = sync_sector_history(
+            lambda current, total: _update_task_progress(task_id, current, total), market=True)
+        _finish_task(task_id, result={'concepts': catalog, 'history': history},
+                     error=f'{history["failed"]} 个板块同步失败' if history['failed'] else None)
+    except Exception as exc:
+        logger.exception('概念/ETF同步失败')
+        _finish_task(task_id, error=str(exc))
+    finally:
+        db.close()
+
+
+@router.post('/market-boards')
+def sync_market_boards():
+    """后台同步东方财富概念成分及概念/ETF历史日线。"""
+    with _task_lock:
+        existing = next((t for t in _task_registry.values()
+                         if t.get('job_type') == 'market_boards' and t['status'] == 'running'), None)
+    if existing:
+        return success({'task_id': existing['task_id']})
+    task_id = str(uuid.uuid4())
+    _register_task(task_id, date.today().isoformat(), job_type='market_boards')
+    threading.Thread(target=_run_market_boards, args=(task_id,), daemon=True).start()
+    return success({'task_id': task_id})
 
 # 后台任务状态存储
 _task_lock = threading.Lock()
@@ -2529,7 +2611,7 @@ def _sync_etf_list_sina(db: Session) -> dict:
             name=name,
             category='etf',
             exchange=exchange,
-            source='sina',
+            source='sina+em',
         ))
 
     result = crud.board_info_crud.upsert_batch(db, records)
@@ -2590,6 +2672,9 @@ def _sync_board_daily_em(
             boards = boards.filter(models.BoardInfo.category == 'concept')
         else:
             boards = boards.filter(models.BoardInfo.category.in_(['industry', 'concept']))
+        # 三级行业使用独立的增量同步，避免本任务每天重复抓取其全量历史。
+        boards = boards.filter(or_(models.BoardInfo.source.is_(None),
+                                   ~models.BoardInfo.source.like('eastmoney_level_%')))
         boards = boards.all()
     finally:
         db.close()
@@ -2687,6 +2772,7 @@ def _sync_board_daily_em(
             db_write = SessionLocal()
             try:
                 crud.board_daily_crud.upsert_batch(db_write, batch)
+                db_write.commit()
             finally:
                 db_write.close()
 
@@ -2805,6 +2891,7 @@ def _sync_etf_daily_em(
             db_write = SessionLocal()
             try:
                 crud.board_daily_crud.upsert_batch(db_write, batch)
+                db_write.commit()
             finally:
                 db_write.close()
 

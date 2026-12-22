@@ -36,6 +36,11 @@ d:\seele
 │   └── vue.config.js       # Vue CLI 配置
 │
 ├── package.json            # 根级脚本（一键启动）
+├── db-ops/                 # 数据库运维
+│   ├── dbsh.py             # 标准 SQL 查询工具（连接 MySQL 执行 SQL）
+│   ├── dbsh.md             # dbsh 使用文档
+│   ├── run_migrations.py   # 迁移脚本执行器
+│   └── migrations/         # 数据库变更脚本
 ├── .vscode/                # VS Code 工作区配置
 └── README.md               # 本文件
 ```
@@ -136,6 +141,26 @@ npm run serve
 | akshare | >=1.12.0 | A 股数据源 |
 | baostock | - | 备用数据源 |
 | pandas | >=2.0.0 | 数据处理 |
+
+## 数据库查询（dbsh）
+
+项目内查询/执行 SQL **统一使用 `dbsh`**（连接配置已固化，无需手写连接参数）：
+
+```bash
+# 进入交互式 REPL（连接远程库，配置见 db-ops/dbsh.conf）
+dbsh.cmd
+python db-ops/dbsh.py
+
+# 直接执行查询 / SQL 文件
+dbsh.cmd -e "SELECT * FROM stock_basic LIMIT 5"
+python db-ops/dbsh.py migrations/xxx.sql
+
+# 只读预演，不连数据库
+python db-ops/dbsh.py migrations/xxx.sql --dry-run
+```
+
+完整用法（REPL 命令、CSV/JSON 输出、安全保护、连接配置优先级）见
+[`db-ops/dbsh.md`](db-ops/dbsh.md)。数据库结构快照见 `db-ops/schema.md`。
 
 ## 子项目说明
 

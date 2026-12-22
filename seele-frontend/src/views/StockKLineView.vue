@@ -6,6 +6,7 @@ import { useEChart } from '@/composables/useEChart'
 import { useViewport } from '@/composables/useViewport'
 import { stockDailyApi } from '@/api/stock'
 import { financialApi } from '@/api/financial'
+import { findSwingExtrema, hasDecliningPeaksAndValleys } from '@/utils/swingExtrema.mjs'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,6 +14,27 @@ const { isMobile } = useViewport()
 
 const symbol = ref(route.params.symbol || '')
 const stockName = ref(route.query.name || '')
+const extremaStart = typeof route.query.extrema_start === 'string' ? route.query.extrema_start : ''
+const extremaEnd = typeof route.query.extrema_end === 'string' ? route.query.extrema_end : ''
+const requestedExtremaField = route.query.extrema_field
+const extremaField = requestedExtremaField === 'close'
+  ? 'fit'
+  : (['fit', 'range', 'open', 'high', 'low', 'raw_close'].includes(requestedExtremaField)
+      ? requestedExtremaField
+      : 'fit')
+const isFittedExtrema = extremaField === 'fit'
+const extremaLabels = {
+  fit: { minimum: '拟合波谷', maximum: '拟合波峰' },
+  range: { minimum: '区间日内最低价', maximum: '区间日内最高价' },
+  open: { minimum: '区间最低开盘价', maximum: '区间最高开盘价' },
+  high: { minimum: '区间最低日最高价', maximum: '区间最高日最高价' },
+  low: { minimum: '区间最低日最低价', maximum: '区间最高日最低价' },
+  raw_close: { minimum: '区间最低收盘价', maximum: '区间最高收盘价' }
+}[extremaField]
+const showExtrema = /^\d{4}-\d{2}-\d{2}$/.test(extremaStart) &&
+  /^\d{4}-\d{2}-\d{2}$/.test(extremaEnd) && extremaStart <= extremaEnd
+const extrema = ref(null)
+const swingAssessment = ref(null)
 
 const { chartRef, init, resize } = useEChart()
 const loading = ref(false)
@@ -55,6 +77,27 @@ function calculateMa (dayCount, data) {
   return result
 }
 
+function findStageExtrema (list) {
+  if (!showExtrema) return null
+  let minimum = null
+  let maximum = null
+  for (const item of list) {
+    if (item.trade_date < extremaStart || item.trade_date > extremaEnd) continue
+    const priceField = extremaField === 'raw_close' ? 'close' : extremaField
+    const lowPrice = Number(item[extremaField === 'range' ? 'low' : priceField])
+    const highPrice = Number(item[extremaField === 'range' ? 'high' : priceField])
+    if (Number.isFinite(lowPrice) && lowPrice > 0 &&
+        (!minimum || lowPrice < minimum.price)) {
+      minimum = { date: item.trade_date, price: lowPrice }
+    }
+    if (Number.isFinite(highPrice) && highPrice > 0 &&
+        (!maximum || highPrice > maximum.price)) {
+      maximum = { date: item.trade_date, price: highPrice }
+    }
+  }
+  return minimum && maximum ? { minimum, maximum } : null
+}
+
 async function loadFinancial () {
   if (!symbol.value) return
   financialLoading.value = true
@@ -78,6 +121,20 @@ async function loadData () {
     const data = await stockDailyApi.getBySymbol(symbol.value)
     if (Array.isArray(data) && data.length > 0) {
       const list = data.sort((a, b) => a.trade_date.localeCompare(b.trade_date))
+      extrema.value = isFittedExtrema
+        ? findSwingExtrema(list, extremaStart, extremaEnd)
+        : findStageExtrema(list)
+      if (isFittedExtrema && showExtrema) {
+        const recent = extrema.value.points.slice(-4)
+        const legs = recent.slice(1).map((point, index) =>
+          Math.round(Math.abs(point.price - recent[index].price) / recent[index].price * 10000) / 100)
+        swingAssessment.value = {
+          legs,
+          status: legs.length < 3 ? '证据不足，已排除' :
+            hasDecliningPeaksAndValleys(extrema.value.points) ? '峰谷持续降低，已排除' :
+            legs.every(amplitude => amplitude < 10) ? '连续小振幅，已排除' : '通过筛选'
+        }
+      }
       latestQuote.value = list[list.length - 1]
       const dates = list.map(item => item.trade_date)
       const klineData = list.map(item => [
@@ -129,6 +186,14 @@ function initChart (dates, data, volumes, list, indicatorMap) {
   const startPercent = total > defaultCount
     ? ((total - defaultCount) / total) * 100
     : 0
+  const stageStartIndex = showExtrema ? dates.findIndex(day => day >= extremaStart) : -1
+  const stageEndIndex = showExtrema ? dates.findLastIndex(day => day <= extremaEnd) : -1
+  const visibleStartIndex = showExtrema && extrema.value
+    ? Math.max(0, stageStartIndex - 8) : -1
+  const visibleEndIndex = showExtrema && extrema.value
+    ? Math.min(total - 1, stageEndIndex + 8) : -1
+  const zoomStart = visibleStartIndex >= 0 ? (visibleStartIndex / total) * 100 : startPercent
+  const zoomEnd = visibleEndIndex >= 0 ? ((visibleEndIndex + 1) / total) * 100 : 100
 
   const isDark = document.documentElement.dataset.theme !== 'light'
   const axisColor = isDark ? '#52525b' : '#adb5bd'
@@ -148,6 +213,16 @@ function initChart (dates, data, volumes, list, indicatorMap) {
       }
       return fallback[idx]
     })
+  }
+
+  const candleByDate = new Map(list.map(item => [item.trade_date, item]))
+  function markerCoord (date, type, fallbackPrice) {
+    const candle = candleByDate.get(date)
+    const edge = Number(candle?.[type === 'peak' ? 'high' : 'low'])
+    return [date, Number.isFinite(edge) && edge > 0 ? edge : fallbackPrice]
+  }
+  function markerOffset (type) {
+    return [0, type === 'peak' ? -10 : 10]
   }
 
   const option = {
@@ -186,6 +261,7 @@ function initChart (dates, data, volumes, list, indicatorMap) {
         html += `<div>CHG&nbsp;&nbsp;&nbsp;<span style="color:${changeColor};font-weight:600">${change}%</span></div>`
 
         params.forEach((p) => {
+          if (p.seriesName === '拟合收盘价' && p.data != null) html += `<div>拟合&nbsp;&nbsp;${Number(p.data).toFixed(2)}</div>`
           if (p.seriesName === 'MA5') html += `<div>MA5&nbsp;&nbsp;&nbsp;${p.data}</div>`
           if (p.seriesName === 'MA10') html += `<div>MA10&nbsp;&nbsp;${p.data}</div>`
           if (p.seriesName === 'MA20') html += `<div>MA20&nbsp;&nbsp;${p.data}</div>`
@@ -196,7 +272,7 @@ function initChart (dates, data, volumes, list, indicatorMap) {
       }
     },
     legend: {
-      data: ['日K', 'MA5', 'MA10', 'MA20'],
+      data: isFittedExtrema ? ['日K', '拟合收盘价', 'MA5', 'MA10', 'MA20'] : ['日K', 'MA5', 'MA10', 'MA20'],
       right: 16,
       top: 8,
       textStyle: {
@@ -271,16 +347,16 @@ function initChart (dates, data, volumes, list, indicatorMap) {
       {
         type: 'inside',
         xAxisIndex: [0, 1],
-        start: startPercent,
-        end: 100
+        start: zoomStart,
+        end: zoomEnd
       },
       {
         show: true,
         xAxisIndex: [0, 1],
         type: 'slider',
         top: isMobile.value ? '90%' : '92%',
-        start: startPercent,
-        end: 100,
+        start: zoomStart,
+        end: zoomEnd,
         height: isMobile.value ? 28 : 18,
         borderColor: 'transparent',
         fillerColor: 'rgba(59, 130, 246, 0.12)',
@@ -310,8 +386,50 @@ function initChart (dates, data, volumes, list, indicatorMap) {
           color0: '#22c55e',
           borderColor: '#ef4444',
           borderColor0: '#22c55e'
-        }
+        },
+        ...(extrema.value ? {
+          markPoint: {
+            symbol: 'pin',
+            symbolSize: isFittedExtrema ? 44 : 52,
+            label: { color: '#fff', fontSize: 10, formatter: ({ data: point }) => point.shortLabel },
+            data: isFittedExtrema ? extrema.value.points.map(point => ({
+              name: point.type === 'peak' ? extremaLabels.maximum : extremaLabels.minimum,
+              shortLabel: point.type === 'peak' ? '峰' : '谷',
+              coord: markerCoord(point.date, point.type, point.price),
+              symbolOffset: markerOffset(point.type),
+              symbolRotate: point.type === 'valley' ? 180 : 0,
+              value: point.price,
+              itemStyle: { color: point.type === 'peak' ? '#ef4444' : '#22c55e' }
+            })) : [
+              {
+                name: extremaLabels.minimum, shortLabel: '低',
+                coord: markerCoord(extrema.value.minimum.date, 'valley', extrema.value.minimum.price),
+                symbolOffset: markerOffset('valley'),
+                symbolRotate: 180,
+                value: extrema.value.minimum.price,
+                itemStyle: { color: '#22c55e' }
+              },
+              {
+                name: extremaLabels.maximum, shortLabel: '高',
+                coord: markerCoord(extrema.value.maximum.date, 'peak', extrema.value.maximum.price),
+                symbolOffset: markerOffset('peak'),
+                value: extrema.value.maximum.price,
+                itemStyle: { color: '#ef4444' }
+              }
+            ]
+          }
+        } : {})
       },
+      ...(isFittedExtrema && extrema.value ? [{
+        name: '拟合收盘价',
+        type: 'line',
+        data: extrema.value.series,
+        connectNulls: false,
+        showSymbol: false,
+        lineStyle: { width: 2, color: '#0d9488' },
+        itemStyle: { color: '#0d9488' },
+        z: 5
+      }] : []),
       {
         name: 'MA5',
         type: 'line',
@@ -376,6 +494,27 @@ onMounted(() => {
           >{{ latestQuote.pct_chg >= 0 ? '+' : '' }}{{ Number(latestQuote.pct_chg).toFixed(2) }}%</span>
         </span>
       </div>
+    </div>
+
+    <div v-if="showExtrema" class="extrema-summary">
+      <span>观察区间 {{ extremaStart }} — {{ extremaEnd }}</span>
+      <template v-if="isFittedExtrema && extrema">
+        <span>7 日局部二次拟合 · 峰谷交替 · 间隔 ≥ 4 个交易日 · 反向波动 ≥ 1% · 实际落点后 4 根日 K 确认</span>
+        <span v-if="swingAssessment" class="screening-summary">
+          小振幅筛选只使用图中标出的 {{ extrema.points.length }} 个峰谷；最近三段
+          {{ swingAssessment.legs.length ? swingAssessment.legs.map(value => `${value.toFixed(2)}%`).join(' / ') : '不足' }}；{{ swingAssessment.status }}。
+          少于 4 个图中极值点、最近两个峰和两个谷均降低时排除。
+        </span>
+        <span v-for="point in extrema.points" :key="point.date" :class="point.type === 'peak' ? 'extrema-high' : 'extrema-low'">
+          {{ point.type === 'peak' ? extremaLabels.maximum : extremaLabels.minimum }} {{ point.price.toFixed(2) }} · {{ point.date }}（确认 {{ point.confirmedDate }}）
+        </span>
+        <span v-if="!extrema.points.length">区间内无符合条件的拟合转折点</span>
+      </template>
+      <template v-else-if="extrema">
+        <span class="extrema-low">{{ extremaLabels.minimum }} {{ extrema.minimum.price.toFixed(2) }} · {{ extrema.minimum.date }}</span>
+        <span class="extrema-high">{{ extremaLabels.maximum }} {{ extrema.maximum.price.toFixed(2) }} · {{ extrema.maximum.date }}</span>
+      </template>
+      <span v-else-if="!loading">区间内无有效日线</span>
     </div>
 
     <div class="chart-frame">
@@ -457,6 +596,19 @@ onMounted(() => {
   border-bottom: 1px solid var(--rule);
   margin-bottom: 12px;
   flex-shrink: 0;
+}
+
+.extrema-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 2px 0 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  .extrema-low { color: #16a34a; }
+  .extrema-high { color: #dc2626; }
+  .screening-summary { flex-basis: 100%; color: var(--text-primary); }
 }
 
 .back-btn {

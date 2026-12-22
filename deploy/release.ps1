@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Seele 快速发布工具：本地构建打包，可选上传并部署到正式环境。
 
@@ -82,14 +82,23 @@ if (-not $Deploy) {
 }
 
 # 3. 上传
+$pkgName = Split-Path -Leaf $pkg
 Write-Host "==> 上传发布包与部署脚本..."
-& scp "$pkg" "${Remote}:/tmp/"
-if ($LASTEXITCODE -ne 0) { throw "上传发布包失败" }
+$uploaded = $false
+for ($i = 1; $i -le 3; $i++) {
+    & scp "$pkg" "${Remote}:/tmp/$pkgName"
+    if ($LASTEXITCODE -eq 0) {
+        & ssh -o ConnectTimeout=15 -o BatchMode=yes $Remote "test -f /tmp/$pkgName && echo UPLOAD_OK"
+        if ($LASTEXITCODE -eq 0) { $uploaded = $true; break }
+    }
+    Write-Host "上传校验未通过，第 $i/3 次重试..."
+    Start-Sleep -Seconds 2
+}
+if (-not $uploaded) { throw "上传发布包失败（已重试 3 次）" }
 & scp "$RemoteDeployScript" "${Remote}:/tmp/seele-deploy.sh"
 if ($LASTEXITCODE -ne 0) { throw "上传部署脚本失败" }
 
 # 4. 远端部署
-$pkgName = Split-Path -Leaf $pkg
 Write-Host "==> 执行远端部署..."
 & ssh -o ConnectTimeout=15 -o BatchMode=yes $Remote "bash /tmp/seele-deploy.sh /tmp/$pkgName"
 if ($LASTEXITCODE -ne 0) { throw "远端部署失败" }

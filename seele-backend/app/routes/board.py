@@ -3,12 +3,19 @@
 """
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+from sqlalchemy import func, and_
 
-from app import crud, schemas
+from app import crud, schemas, models
 from app.database import get_db
 from app.response import page_success, success
 
 router = APIRouter(prefix='/board', tags=['板块/ETF'])
+
+
+@router.get('/counts')
+def board_category_counts(db: Session = Depends(get_db)):
+    rows = db.query(models.BoardInfo.category, func.count(models.BoardInfo.code)).group_by(models.BoardInfo.category).all()
+    return success({category: count for category, count in rows})
 
 
 @router.post('/list')
@@ -27,13 +34,13 @@ def query_board_daily(query: schemas.BoardDailyQuery, db: Session = Depends(get_
     return page_success(
         [{
             'trade_date': str(r.trade_date),
-            'open': float(r.open) if r.open else None,
-            'high': float(r.high) if r.high else None,
-            'low': float(r.low) if r.low else None,
-            'close': float(r.close) if r.close else None,
-            'volume': float(r.volume) if r.volume else None,
-            'amount': float(r.amount) if r.amount else None,
-            'pct_chg': float(r.pct_chg) if r.pct_chg else None,
+            'open': float(r.open) if r.open is not None else None,
+            'high': float(r.high) if r.high is not None else None,
+            'low': float(r.low) if r.low is not None else None,
+            'close': float(r.close) if r.close is not None else None,
+            'volume': float(r.volume) if r.volume is not None else None,
+            'amount': float(r.amount) if r.amount is not None else None,
+            'pct_chg': float(r.pct_chg) if r.pct_chg is not None else None,
         } for r in items],
         total, query.page_num, query.page_size,
     )
@@ -43,6 +50,25 @@ def query_board_daily(query: schemas.BoardDailyQuery, db: Session = Depends(get_
 def query_board_constituents(code: str, db: Session = Depends(get_db)):
     """查询板块/ETF 的成分股列表，含最新行情"""
     items = crud.board_constituent_crud.get_by_board(db, code)
+    if not items and db.query(models.StockSectorLevel.symbol).filter(models.StockSectorLevel.board_code == code).first():
+        latest_date = db.query(func.max(models.StockDaily.trade_date)).scalar()
+        rows = (db.query(models.StockSectorLevel.symbol, models.StockBasic.name, models.StockDaily)
+                .outerjoin(models.StockBasic, models.StockBasic.symbol == models.StockSectorLevel.symbol)
+                .outerjoin(models.StockDaily, and_(models.StockDaily.symbol == models.StockSectorLevel.symbol,
+                                                   models.StockDaily.trade_date == latest_date))
+                .filter(models.StockSectorLevel.board_code == code).all())
+        return success([{
+            'symbol': symbol, 'name': name or '',
+            'trade_date': str(daily.trade_date) if daily else None,
+            'open': float(daily.open) if daily and daily.open is not None else None,
+            'high': float(daily.high) if daily and daily.high is not None else None,
+            'low': float(daily.low) if daily and daily.low is not None else None,
+            'close': float(daily.close) if daily and daily.close is not None else None,
+            'pct_chg': float(daily.pct_chg) if daily and daily.pct_chg is not None else None,
+            'volume': float(daily.volume) if daily and daily.volume is not None else None,
+            'amount': float(daily.amount) if daily and daily.amount is not None else None,
+            'update_date': None,
+        } for symbol, name, daily in rows])
     return success([{
         'symbol': c.constituent_symbol,
         'name': c.name or '',

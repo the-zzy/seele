@@ -36,6 +36,8 @@ export function useStockData () {
           exclude_kcb: params.excludeKcb || false,
           exclude_bse: params.excludeBse || false,
           symbol: params.symbol || undefined,
+          min_turnover: params.minTurnover || undefined,
+          min_amount: params.minAmount || undefined,
           sort_field: params.sortField || 'symbol',
           sort_order: params.sortOrder || 'asc',
           page_num: pageNum.value,

@@ -7,12 +7,12 @@
 import asyncio
 import json
 import logging
-import re
 import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -34,9 +34,22 @@ BUY_POOL_TOP_N = 20
 AI_KLINE_LIMIT = 15
 AI_TIMEOUT_SECONDS = 900.0
 
+# ---- 大盘过滤参数（市场宽度 / 等权市场趋势）----
+# 大盘状态按「等权市场 N 日累计涨跌幅」分档：
+#   normal   : cum_n >  MARKET_WEAK_CUM20           正常市，持仓上限 MARKET_NORMAL_MAX_POSITION_RATIO
+#   weak     : MARKET_CRITICAL_CUM20 < cum_n <= MARKET_WEAK_CUM20   弱势市，新买入后总仓位不得超过 MARKET_WEAK_MAX_POSITION_RATIO
+#   critical : cum_n <= MARKET_CRITICAL_CUM20       极弱市，禁止新增买入（只允许减仓/清仓）
+MARKET_FILTER_ENABLED = True            # 是否启用大盘过滤
+MARKET_LOOKBACK_DAYS = 20               # 等权市场累计涨跌回看天数
+MARKET_WEAK_CUM20 = -3.0                # 20日累计涨幅 <= -3% 视为弱势市
+MARKET_CRITICAL_CUM20 = -8.0            # 20日累计涨幅 <= -8% 视为极弱市
+MARKET_NORMAL_MAX_POSITION_RATIO = 0.95   # 正常市持仓上限（总资产比例）
+MARKET_WEAK_MAX_POSITION_RATIO = 0.50     # 弱势市持仓上限
+MARKET_CRITICAL_MAX_POSITION_RATIO = 0.0  # 极弱市持仓上限（0 = 禁止新买入）
+
 # 与系统主升浪选股界面保持一致的默认筛选门槛
 DEFAULT_POOL_FILTERS = {
-    'float_market_cap_min': 200.0,  # 流通市值 ≥ 200 亿
+    'float_market_cap_min': 150.0,  # 流通市值 ≥ 150 亿
     'close_max': 300.0,             # 股价 ≤ 300 元
     'avg_turnover_min': 2.0,        # 10 日平均换手率 ≥ 2%
     'avg_amount_min': 200000000.0,  # 10 日平均成交额 ≥ 2 亿元
@@ -171,19 +184,10 @@ def _parse_date(s: str) -> date:
 def _get_price_limit_rules(symbol: str, name: str = '') -> Tuple[float, float]:
     """根据股票代码和名称返回涨跌停幅度（上限度、下限度）。
 
-    规则：
-    - 创业板 300/301、科创板 688/689：±20%
-    - 北交所 4/8 开头：±30%
-    - 主板 ST/*ST：±5%
-    - 主板其他：±10%
+    已迁移至通用模块 app.services.limit_price，此处仅做兼容转发。
     """
-    if symbol.startswith(('300', '301', '688', '689')):
-        return 0.20, -0.20
-    if symbol.startswith(('4', '8')):
-        return 0.30, -0.30
-    if name and re.search(r'^\*?ST', name):
-        return 0.05, -0.05
-    return 0.10, -0.10
+    from app.services.limit_price import get_price_limit_rules
+    return get_price_limit_rules(symbol, name)
 
 
 def _calc_price_limits(
@@ -192,12 +196,8 @@ def _calc_price_limits(
     name: str = '',
 ) -> Tuple[Optional[float], Optional[float]]:
     """根据前收盘价计算涨停价和跌停价，返回 (limit_up, limit_down)。"""
-    if prev_close is None or prev_close <= 0:
-        return None, None
-    up_pct, down_pct = _get_price_limit_rules(symbol, name)
-    limit_up = round(prev_close * (1 + up_pct), 2)
-    limit_down = round(prev_close * (1 + down_pct), 2)
-    return limit_up, limit_down
+    from app.services.limit_price import calc_price_limits
+    return calc_price_limits(prev_close, symbol, name)
 
 
 def _is_limit_up(
@@ -206,11 +206,9 @@ def _is_limit_up(
     symbol: str,
     name: str = '',
 ) -> bool:
-    """判断是否涨停。"""
-    limit_up, _ = _calc_price_limits(prev_close, symbol, name)
-    if limit_up is None:
-        return False
-    return close >= limit_up - 1e-6
+    """判断是否涨停（通用模块 app.services.limit_price.is_limit_up 的兼容包装）。"""
+    from app.services.limit_price import is_limit_up
+    return is_limit_up(close, prev_close, symbol, name)
 
 
 def _is_limit_down(
@@ -219,11 +217,9 @@ def _is_limit_down(
     symbol: str,
     name: str = '',
 ) -> bool:
-    """判断是否跌停。"""
-    _, limit_down = _calc_price_limits(prev_close, symbol, name)
-    if limit_down is None:
-        return False
-    return close <= limit_down + 1e-6
+    """判断是否跌停（通用模块 app.services.limit_price.is_limit_down 的兼容包装）。"""
+    from app.services.limit_price import is_limit_down
+    return is_limit_down(close, prev_close, symbol, name)
 
 
 def _filter_pool_limit_up(
@@ -569,6 +565,81 @@ def _get_close_for_symbols(db: Session, symbols: List[str], trade_date: date) ->
     return {r.symbol: float(r.close) for r in rows if r.close is not None}
 
 
+def _get_market_state(db: Session, trade_date: date) -> dict:
+    """计算当日大盘状态（等权市场宽度）。
+
+    以 TradeCalendar 取 trade_date 及之前最近 MARKET_LOOKBACK_DAYS 个交易日，
+    用 stock_daily 当日涨跌幅聚合成等权市场：avg_pct 为当日平均涨跌幅，
+    up_ratio 为上涨家数占比，cum_n 为 N 日累计涨幅（%）。
+    返回 dict 供提示词与买入持仓上限使用。
+    """
+    dates = [
+        r[0]
+        for r in (
+            db.query(models.TradeCalendar.trade_date)
+            .filter(
+                models.TradeCalendar.is_trading_day == 1,
+                models.TradeCalendar.trade_date <= trade_date,
+            )
+            .order_by(models.TradeCalendar.trade_date.desc())
+            .limit(MARKET_LOOKBACK_DAYS)
+            .all()
+        )
+    ]
+    dates = list(reversed(dates))
+    market = {
+        'enabled': MARKET_FILTER_ENABLED,
+        'trade_date': _fmt_date(trade_date),
+        'lookback_days': len(dates),
+        'avg_pct': None,
+        'up_ratio': None,
+        'cum_n': None,
+        'state': 'normal',
+        'state_desc': '正常市',
+        'max_position_ratio': MARKET_NORMAL_MAX_POSITION_RATIO,
+    }
+    if not dates:
+        return market
+
+    rows = (
+        db.query(
+            models.StockDaily.trade_date,
+            func.avg(models.StockDaily.pct_chg),
+            func.count(models.StockDaily.id),
+            func.sum(func.if_(models.StockDaily.pct_chg > 0, 1, 0)),
+        )
+        .filter(models.StockDaily.trade_date.in_(dates))
+        .group_by(models.StockDaily.trade_date)
+        .all()
+    )
+    by_date = {
+        r[0]: (float(r[1]) if r[1] is not None else 0.0, int(r[2]), int(r[3]))
+        for r in rows
+    }
+    if not by_date:
+        return market
+
+    today = by_date.get(trade_date)
+    if today:
+        market['avg_pct'] = round(today[0], 3)
+        market['up_ratio'] = round(today[2] / today[1], 3) if today[1] else None
+    daily_avgs = [by_date[d][0] for d in dates if d in by_date]
+    if daily_avgs:
+        market['cum_n'] = round(sum(daily_avgs), 2)
+
+    cum = market['cum_n']
+    if MARKET_FILTER_ENABLED and cum is not None:
+        if cum <= MARKET_CRITICAL_CUM20:
+            market['state'] = 'critical'
+            market['state_desc'] = '极弱市'
+            market['max_position_ratio'] = MARKET_CRITICAL_MAX_POSITION_RATIO
+        elif cum <= MARKET_WEAK_CUM20:
+            market['state'] = 'weak'
+            market['state_desc'] = '弱势市'
+            market['max_position_ratio'] = MARKET_WEAK_MAX_POSITION_RATIO
+    return market
+
+
 def _calc_positions(trades: List[models.BacktestTrade]) -> Dict[str, dict]:
     """基于交易记录计算当前持仓（综合成本法）"""
     pos: Dict[str, dict] = {}
@@ -609,6 +680,7 @@ def _build_prompt(
     pool: List[dict],
     klines: Dict[str, List[dict]],
     records_by_symbol: Dict[str, List],
+    market: Optional[dict] = None,
 ) -> List[dict]:
     holdings = []
     for symbol, p in positions.items():
@@ -665,6 +737,27 @@ def _build_prompt(
 
     segments = _load_prompt_segments(db)
     system_msg = '\n'.join(seg['content'] for seg in segments)
+    market = market or {}
+    mkt_state = market.get('state', 'normal')
+    mkt_cum = market.get('cum_n')
+    mkt_cum_txt = f'{mkt_cum:+.1f}%' if mkt_cum is not None else 'N/A'
+    mkt_cap = market.get('max_position_ratio')
+    if mkt_state == 'critical':
+        market_line = (
+            f'【大盘】当前为极弱市（等权市场{MARKET_LOOKBACK_DAYS}日累计 {mkt_cum_txt}），'
+            '禁止任何买入，只允许减仓或清仓。'
+        )
+    elif mkt_state == 'weak':
+        market_line = (
+            f'【大盘】当前为弱势市（等权市场{MARKET_LOOKBACK_DAYS}日累计 {mkt_cum_txt}），'
+            f'新买入后总仓位不得超过 {mkt_cap * 100:.0f}%（先卖后买，优先保现金）。'
+        )
+    else:
+        market_line = (
+            f'【大盘】当前市场状态正常（等权市场{MARKET_LOOKBACK_DAYS}日累计 {mkt_cum_txt}），'
+            '按既定仓位规则操作。'
+        )
+    system_msg += '\n\n' + market_line
     user_msg = {
         'od': _fmt_date(trade_date),
         'cash': round(cash, 2),
@@ -676,6 +769,16 @@ def _build_prompt(
             'quantity_multiple_of': 100,
             'cannot_exceed_cash': True,
             'sell_before_buy': True,
+            'market_state': mkt_state,
+            'market_max_position_ratio': mkt_cap,
+        },
+        'mkt': {
+            'state': mkt_state,
+            'desc': market.get('state_desc'),
+            'cum_n': mkt_cum,
+            'avg_pct': market.get('avg_pct'),
+            'up_ratio': market.get('up_ratio'),
+            'max_position_ratio': mkt_cap,
         },
         'hold': holdings,
         'pool': buyable,
@@ -700,12 +803,41 @@ async def _call_ai(messages: List[dict], ai_model: str) -> Tuple[Optional[schema
             if lines and lines[-1].startswith('```'):
                 lines = lines[:-1]
             content = '\n'.join(lines).strip()
-        data = json.loads(content)
+        data = _extract_json_object(content)
         decision = schemas.BacktestDecisionOutput(**data)
         return decision, raw_response, None
     except Exception as exc:
         logger.warning('[BACKTEST_AI] AI 调用或解析失败: %s', exc)
         return None, raw_response, str(exc)
+
+
+def _extract_json_object(content: str) -> dict:
+    """从 AI 回复中提取第一个合法 JSON 对象，容忍前后多余文本。
+
+    AI 偶尔会在 JSON 对象后附带解释或多余字符，直接 json.loads 会因
+    "Extra data" 失败。这里先尝试整体解析，失败则从第一个 '{' 起截取
+    完整 JSON 对象再解析。
+    """
+    content = (content or '').strip()
+    if not content:
+        raise ValueError('AI 返回为空')
+    try:
+        data = json.loads(content)
+        if isinstance(data, dict):
+            return data
+    except json.JSONDecodeError:
+        pass
+    start = content.find('{')
+    if start == -1:
+        raise ValueError('AI 返回中未找到 JSON 对象')
+    decoder = json.JSONDecoder()
+    try:
+        data, _ = decoder.raw_decode(content[start:])
+    except json.JSONDecodeError:
+        raise ValueError('AI 返回 JSON 格式不完整')
+    if not isinstance(data, dict):
+        raise ValueError('AI 返回 JSON 不是对象')
+    return data
 
 
 def _run_async(coro):
@@ -808,9 +940,11 @@ def _execute_step(db: Session, run: models.BacktestRun, next_date: date) -> dict
         close_map.get(s, 0) * p['quantity'] for s, p in positions.items()
     )
 
+    market = _get_market_state(db, next_date)
+
     messages = _build_prompt(
         db, next_date, float(run.cash), total_asset, positions, close_map, pool, klines,
-        records_by_symbol,
+        records_by_symbol, market,
     )
 
     start_ms = int(time.time() * 1000)
@@ -909,6 +1043,23 @@ def _execute_step(db: Session, run: models.BacktestRun, next_date: date) -> dict
             if amount > current_cash:
                 logger.warning('[BACKTEST] AI 买入金额超现金: %s', symbol)
                 continue
+
+            # 大盘过滤：弱势/极弱市按 max_position_ratio 限制新买入后的总仓位
+            if MARKET_FILTER_ENABLED and market.get('state') in ('weak', 'critical'):
+                invested_now = current_total_asset - current_cash
+                ceiling = market.get('max_position_ratio', 0.0) * current_total_asset
+                if invested_now + amount > ceiling + 1e-6:
+                    max_add = ceiling - invested_now
+                    qty = int(max_add / close // 100 * 100) if max_add > 0 else 0
+                    if qty <= 0:
+                        logger.warning(
+                            '[BACKTEST] 大盘%s（cum%d=%s%%），买入超持仓上限被拦截: %s',
+                            market.get('state'), MARKET_LOOKBACK_DAYS, market.get('cum_n'), symbol,
+                        )
+                        continue
+                    amount = round(close * qty, 4)
+                    if amount > current_cash:
+                        continue
 
             trade = backtest_trade_crud.create(db, run.id, {
                 'symbol': symbol,

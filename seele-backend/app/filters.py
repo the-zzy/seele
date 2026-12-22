@@ -8,7 +8,11 @@
 
 from typing import Any
 
+from sqlalchemy import and_, exists, or_
+
 from app import models
+
+SHORT_TERM_MIN_FLOAT_MARKET_CAP = 100.0
 
 
 def apply_main_board_filter(query: Any) -> Any:
@@ -17,6 +21,57 @@ def apply_main_board_filter(query: Any) -> Any:
         models.StockBasic.market == "主板",
         models.StockBasic.name.notlike("%ST%"),
     )
+
+
+def apply_volatility_layer_1_filter(query: Any) -> Any:
+    """波动策略第一层：沪深主板六位代码、当前名称非 ST。"""
+    return query.filter(
+        models.StockBasic.market == "主板",
+        models.StockBasic.symbol.op("REGEXP")(r"^(00|60)[0-9]{4}$"),
+        models.StockBasic.name.isnot(None),
+        models.StockBasic.name != "",
+        models.StockBasic.name.notlike("%ST%"),
+        models.StockBasic.name.notlike("%ＳＴ%"),
+    )
+
+
+def apply_short_term_base_pool_filter(
+    query: Any,
+    trade_date: Any,
+    min_float_market_cap: float = SHORT_TERM_MIN_FLOAT_MARKET_CAP,
+    min_turnover: float | None = None,
+    min_amount: int | None = None,
+) -> Any:
+    """应用短线策略第 0 层股票池。
+
+    约定调用方查询已 JOIN StockBasic 与 StockDaily，并已限定 StockDaily.trade_date。
+    过滤口径：沪深主板、非 ST、非退市、当日未停牌、估算流通市值达标。
+    """
+    active_suspension = exists().where(
+        and_(
+            models.StockSuspension.symbol == models.StockBasic.symbol,
+            models.StockSuspension.suspend_date <= trade_date,
+            or_(
+                models.StockSuspension.resume_date.is_(None),
+                models.StockSuspension.resume_date > trade_date,
+            ),
+        )
+    )
+    estimated_float_market_cap = models.StockDaily.amount * 100.0 / models.StockDaily.turnover / 100000000
+    query = query.filter(
+        models.StockBasic.market == "主板",
+        models.StockBasic.name.notlike("%ST%"),
+        models.StockBasic.name.notlike("%ＳＴ%"),
+        models.StockBasic.name.notlike("%退%"),
+        ~active_suspension,
+        models.StockDaily.turnover > 0,
+        estimated_float_market_cap >= min_float_market_cap,
+    )
+    if min_turnover is not None:
+        query = query.filter(models.StockDaily.turnover >= min_turnover)
+    if min_amount is not None:
+        query = query.filter(models.StockDaily.amount >= min_amount)
+    return query
 
 
 def is_main_board_non_st(stock: models.StockBasic) -> bool:

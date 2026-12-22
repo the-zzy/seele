@@ -9,7 +9,7 @@ sys.path.insert(0, '.')
 from app import models
 from app.database import SessionLocal
 
-RUN_ID = 3
+RUN_ID = int(sys.argv[1]) if len(sys.argv) > 1 else 3
 
 
 def main() -> None:

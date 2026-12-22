@@ -18,16 +18,17 @@ from app.auth import get_current_user
 from app.config import APP_VERSION, get_settings
 from app.database import engine, Base
 from app.response import success
-from app.routes import auth, backtest, board, financial, gallery, index, market_sentiment, pickers, portfolio, stock_basic, stock_daily, stock_indicator, sync, system_log, trade_calendar, visitor_log, version
+from app.routes import auth, backtest, board, financial, gallery, index, market_sentiment, pickers, portfolio, stock_basic, stock_daily, stock_indicator, sync, system_log, trade_calendar, trading_strategy, visitor_log, version
 from app.agent.router import router as agent_router
 from app.scheduler import get_scheduler
 from app.scheduler_jobs import (
     scheduled_compute_indicators,
-    scheduled_sync_board_daily,
-    scheduled_sync_board_daily_incremental,
     scheduled_sync_daily,
     scheduled_sync_daily_incremental,
     scheduled_sync_financial,
+    scheduled_sync_market_boards,
+    scheduled_sync_sector_history,
+    scheduled_sync_sector_levels,
     scheduled_sync_stock_basic,
 )
 
@@ -55,10 +56,24 @@ async def lifespan(app: FastAPI):
         replace_existing=True,
     )
     scheduler.add_job(
-        scheduled_sync_board_daily,
-        trigger=CronTrigger(hour=17, minute=0, day_of_week='mon-fri'),
-        id='sync_board_daily',
-        name='板块/ETF日线数据同步',
+        scheduled_sync_sector_levels,
+        trigger=CronTrigger(hour=17, minute=30, day_of_week='mon-fri'),
+        id='sync_sector_levels',
+        name='东方财富三级行业及涨跌幅同步',
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        scheduled_sync_sector_history,
+        trigger=CronTrigger(hour=18, minute=10, day_of_week='mon-fri'),
+        id='sync_sector_history',
+        name='东方财富三级行业历史日线增量同步',
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        scheduled_sync_market_boards,
+        trigger=CronTrigger(hour=18, minute=30, day_of_week='mon-fri'),
+        id='sync_market_boards',
+        name='东方财富概念成分及概念/ETF日线同步',
         replace_existing=True,
     )
     scheduler.add_job(
@@ -66,13 +81,6 @@ async def lifespan(app: FastAPI):
         trigger=CronTrigger(hour=18, minute=0, day_of_week='mon-fri'),
         id='sync_daily_incremental',
         name='股票日线数据同步（增量）',
-        replace_existing=True,
-    )
-    scheduler.add_job(
-        scheduled_sync_board_daily_incremental,
-        trigger=CronTrigger(hour=19, minute=0, day_of_week='mon-fri'),
-        id='sync_board_daily_incremental',
-        name='板块/ETF日线数据同步（增量）',
         replace_existing=True,
     )
     scheduler.add_job(
@@ -142,10 +150,13 @@ async def lifespan(app: FastAPI):
 
 # 创建应用
 app = FastAPI(
-    title="Seele 股票数据管理API",
-    description="基于FastAPI的股票数据管理后端服务",
+    title="Seele API",
+    description="Seele service",
     version=APP_VERSION,
     lifespan=lifespan,
+    docs_url=None if get_settings().deploy_env == 'prod' else '/docs',
+    redoc_url=None if get_settings().deploy_env == 'prod' else '/redoc',
+    openapi_url=None if get_settings().deploy_env == 'prod' else '/openapi.json',
     json_encoders={
         decimal.Decimal: float,
     },
@@ -186,6 +197,7 @@ app.include_router(stock_basic.router, prefix="/api", dependencies=auth_dep)
 app.include_router(stock_daily.router, prefix="/api", dependencies=auth_dep)
 app.include_router(stock_indicator.router, prefix="/api", dependencies=auth_dep)
 app.include_router(pickers.router, prefix="/api", dependencies=auth_dep)
+app.include_router(trading_strategy.router, prefix="/api", dependencies=auth_dep)
 app.include_router(financial.router, prefix="/api", dependencies=auth_dep)
 app.include_router(portfolio.router, prefix="/api", dependencies=auth_dep)
 app.include_router(market_sentiment.router, prefix="/api", dependencies=auth_dep)
@@ -249,7 +261,7 @@ async def visitor_log_middleware(request: Request, call_next):
 @app.get("/")
 def root():
     """根路径"""
-    return success("Seele 股票数据管理API (cache-fix-v1)")
+    return success("Seele API")
 
 
 @app.get("/health")

@@ -1,0 +1,107 @@
+{
+  "layer1_ma": {
+    "stock_days": 5844,
+    "distinct_stocks": 1653,
+    "days": 14,
+    "future": {
+      "1": {
+        "n": 5841,
+        "average_return_pct": 0.38334890427652357,
+        "positive_stock_days": 2775,
+        "positive_average_days": 8,
+        "valid_days": 14
+      },
+      "3": {
+        "n": 5833,
+        "average_return_pct": 0.11431496960514433,
+        "positive_stock_days": 2602,
+        "positive_average_days": 9,
+        "valid_days": 14
+      },
+      "5": {
+        "n": 5831,
+        "average_return_pct": 0.28737241814095216,
+        "positive_stock_days": 2518,
+        "positive_average_days": 7,
+        "valid_days": 14
+      },
+      "7": {
+        "n": 5832,
+        "average_return_pct": 0.3979549525509273,
+        "positive_stock_days": 2510,
+        "positive_average_days": 8,
+        "valid_days": 14
+      }
+    }
+  },
+  "layer2_positive_today": {
+    "stock_days": 4279,
+    "distinct_stocks": 1588,
+    "days": 14,
+    "future": {
+      "1": {
+        "n": 4276,
+        "average_return_pct": 0.3810353518191146,
+        "positive_stock_days": 2006,
+        "positive_average_days": 9,
+        "valid_days": 14
+      },
+      "3": {
+        "n": 4271,
+        "average_return_pct": 0.19633540878003433,
+        "positive_stock_days": 1932,
+        "positive_average_days": 8,
+        "valid_days": 14
+      },
+      "5": {
+        "n": 4270,
+        "average_return_pct": 0.1422843251333318,
+        "positive_stock_days": 1816,
+        "positive_average_days": 8,
+        "valid_days": 14
+      },
+      "7": {
+        "n": 4270,
+        "average_return_pct": 0.36097197426778216,
+        "positive_stock_days": 1832,
+        "positive_average_days": 8,
+        "valid_days": 14
+      }
+    }
+  },
+  "layer3_final": {
+    "stock_days": 2402,
+    "distinct_stocks": 1302,
+    "days": 14,
+    "future": {
+      "1": {
+        "n": 2400,
+        "average_return_pct": 0.12430434685899852,
+        "positive_stock_days": 1068,
+        "positive_average_days": 8,
+        "valid_days": 14
+      },
+      "3": {
+        "n": 2396,
+        "average_return_pct": -0.20107258451114682,
+        "positive_stock_days": 1033,
+        "positive_average_days": 9,
+        "valid_days": 14
+      },
+      "5": {
+        "n": 2395,
+        "average_return_pct": -0.3409937306479249,
+        "positive_stock_days": 952,
+        "positive_average_days": 7,
+        "valid_days": 14
+      },
+      "7": {
+        "n": 2395,
+        "average_return_pct": 0.12381237074213633,
+        "positive_stock_days": 999,
+        "positive_average_days": 7,
+        "valid_days": 14
+      }
+    }
+  }
+}

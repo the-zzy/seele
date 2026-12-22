@@ -38,10 +38,12 @@ function onClose (id) {
 .toast-container {
   position: fixed;
   top: 68px;
-  right: 20px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 9999;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
   pointer-events: none;
 }
@@ -109,7 +111,7 @@ function onClose (id) {
 /* 进入 / 离开动画 */
 .toast-enter-from {
   opacity: 0;
-  transform: translateX(20px);
+  transform: translateY(-10px);
 }
 
 .toast-enter-active {

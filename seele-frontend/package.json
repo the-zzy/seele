@@ -6,7 +6,7 @@
     "preserve": "node scripts/sync-version.js && node scripts/kill-port.js 8000",
     "prebuild": "node scripts/sync-version.js",
     "serve": "vue-cli-service serve --port 8000",
-    "build": "vue-cli-service build",
+    "build": "node scripts/build-sites.js",
     "lint": "vue-cli-service lint"
   },
   "dependencies": {

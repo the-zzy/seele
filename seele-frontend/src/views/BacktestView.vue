@@ -532,13 +532,7 @@ async function loadLatestRun () {
 
 <template>
   <div class="backtest page">
-    <PageHero
-      section="资产"
-      number="06"
-      title="回测"
-      description="选择起始日期，让 AI 在每个交易日基于历史 K 线决定买卖，支持手动步进与自动运行。"
-      meta="AI 回测"
-    >
+    <PageHero>
       <template #actions>
         <div class="form-row inline">
           <label>开始日<input v-model="form.startDate" type="date"></label>

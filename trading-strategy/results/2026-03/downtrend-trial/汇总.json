@@ -1,0 +1,134 @@
+{
+  "retained": {
+    "stock_days": 20954,
+    "distinct_stocks": 1992,
+    "future": {
+      "1": {
+        "n": 20946,
+        "average_return_pct": -0.3952813322326631
+      },
+      "3": {
+        "n": 20935,
+        "average_return_pct": -0.8901494277339548
+      },
+      "5": {
+        "n": 20924,
+        "average_return_pct": -1.5483234971223918
+      },
+      "7": {
+        "n": 20921,
+        "average_return_pct": -2.2120307358995652
+      }
+    }
+  },
+  "declining": {
+    "stock_days": 4187,
+    "distinct_stocks": 932,
+    "future": {
+      "1": {
+        "n": 4186,
+        "average_return_pct": -0.11982742454949899
+      },
+      "3": {
+        "n": 4184,
+        "average_return_pct": -0.5381868991555501
+      },
+      "5": {
+        "n": 4184,
+        "average_return_pct": -0.623626101144202
+      },
+      "7": {
+        "n": 4184,
+        "average_return_pct": -0.7043158923773148
+      }
+    }
+  },
+  "breakout": {
+    "stock_days": 1139,
+    "distinct_stocks": 347,
+    "future": {
+      "1": {
+        "n": 1138,
+        "average_return_pct": -0.4606457127183683
+      },
+      "3": {
+        "n": 1138,
+        "average_return_pct": -0.8174141944516364
+      },
+      "5": {
+        "n": 1139,
+        "average_return_pct": -1.250800759817799
+      },
+      "7": {
+        "n": 1139,
+        "average_return_pct": -1.117942922366527
+      }
+    }
+  },
+  "unknown": {
+    "stock_days": 787,
+    "distinct_stocks": 146,
+    "future": {
+      "1": {
+        "n": 787,
+        "average_return_pct": -0.3147188362293297
+      },
+      "3": {
+        "n": 787,
+        "average_return_pct": -0.39672095738780944
+      },
+      "5": {
+        "n": 787,
+        "average_return_pct": -0.5957465627054406
+      },
+      "7": {
+        "n": 787,
+        "average_return_pct": -0.9302098596924218
+      }
+    }
+  },
+  "all": {
+    "stock_days": 27067,
+    "distinct_stocks": 2321,
+    "future": {
+      "1": {
+        "n": 27057,
+        "average_return_pct": -0.35307162395297154
+      },
+      "3": {
+        "n": 27044,
+        "average_return_pct": -0.8182772149987921
+      },
+      "5": {
+        "n": 27034,
+        "average_return_pct": -1.364943666170671
+      },
+      "7": {
+        "n": 27031,
+        "average_return_pct": -1.8952375001892234
+      }
+    }
+  },
+  "after_exclusion": {
+    "stock_days": 22880,
+    "distinct_stocks": 2104,
+    "future": {
+      "1": {
+        "n": 22871,
+        "average_return_pct": -0.3957615027821847
+      },
+      "3": {
+        "n": 22860,
+        "average_return_pct": -0.8695413392983601
+      },
+      "5": {
+        "n": 22850,
+        "average_return_pct": -1.5006842653860208
+      },
+      "7": {
+        "n": 22847,
+        "average_return_pct": -2.1133324801465494
+      }
+    }
+  }
+}

@@ -4,6 +4,10 @@ import request from '@/utils/request'
  * 图库管理 API
  */
 export const galleryApi = {
+  getPublicList () {
+    return request({ url: '/gallery/public-images', method: 'get' })
+  },
+
   /**
    * 获取图片列表
    * @returns {Promise<Array>}

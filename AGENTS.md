@@ -2,7 +2,7 @@
 
 ## Windows 进程管理（启动/重启服务前必读）
 
-**重启后端前必须彻底清理所有 Python 进程，不能依赖 `start.py` 的端口检查逻辑。**
+**重启后端前只清理 Seele 项目自己的 Python 进程，不要关闭其他项目的 Python/Node 进程；不能依赖 `start.py` 的端口检查逻辑。**
 
 ### 为什么
 1. git bash 中 `taskkill /F` 的 `/` 被解析为路径分隔符，单斜杠命令会失败，旧 worker 残留
@@ -10,15 +10,16 @@
 3. 新 uvicorn 进程仍能绑定到已被旧进程占用的端口，形成多实例同时监听，请求随机被旧实例处理，表现为新代码不生效、端点 404、内存状态无法清空
 
 ### 正确操作
-1. **先杀全部 Python**：`taskkill //F //IM python.exe //T`（git bash 必须用双斜杠）
-2. **或用 PowerShell**：`Stop-Process -Name python -Force`
-3. **验证端口释放**：`netstat -ano | findstr :9000`，确认没有 LISTENING 后再启动
-4. **前端 8000 端口同理**：`netstat -ano | findstr :8000`
+1. **先按命令行定位 Seele 进程**：只处理 CommandLine/Path 包含 `D:\seele`、`seele-backend`、`start.py` 且属于本项目的 Python 进程
+2. **只杀本项目进程**：PowerShell 用 `Get-CimInstance Win32_Process` 查到 PID 后，对这些 PID 执行 `Stop-Process -Id <pid> -Force`
+3. **验证端口释放**：`netstat -ano | findstr :9000`，确认本地没有 LISTENING 后再启动
+4. **前端 8000 端口同理**：仅当监听 8000 的 node 进程属于 `D:\seele\seele-frontend` 时才关闭；其他项目进程不要动
 
 ### 禁止
 - 不要只 `taskkill //PID <单个pid>`，僵尸进程的 PID 在所有进程管理工具中都可能"幽灵化"
 - 不要依赖 `start.py` 的 `kill_process_on_port`，它对僵尸进程无效
 - 不要直接 `taskkill /F /IM node.exe` 或 `taskkill /F /IM python.exe`（单斜杠在 git bash 中会失败）
+- 不要执行 `taskkill //F //IM python.exe //T` 或 `Stop-Process -Name python -Force` 这类全局清理命令，除非用户明确同意会影响其他项目
 
 ---
 
@@ -78,6 +79,15 @@ finally:
 
 ---
 
+## 数据库查询工具（dbsh）
+
+- 项目内查询/执行 SQL **统一使用** `db-ops/dbsh.py`（Windows 可用 `db-ops/dbsh.cmd` 或根目录 `dbsh.cmd`），不要在临时脚本里手写裸 SQL 连接去查数
+- 本地库已废弃，连接配置（含密码）固化在 `db-ops/dbsh.conf`（gitignore），默认直连远程库，日常直接 `python db-ops/dbsh.py` 即可
+- 支持三种模式：交互式 REPL、`-e "SQL"` 单条、SQL 文件；`--dry-run` 预演不连库；非只读语句执行前会确认
+- 用法详见 [`db-ops/dbsh.md`](db-ops/dbsh.md)；迁移脚本执行仍用 `db-ops/run_migrations.py`
+
+---
+
 ## 前后端接口规范
 
 ### 异步任务端点调用一致性
@@ -106,19 +116,19 @@ finally:
 
 ### 启动前：彻底清理旧进程 checklist
 
-**问题实例（2026-05-14）**：执行 `taskkill //F //IM python.exe //T` 后，仍残留 `.venv\Scripts\python.exe start.py`（PID 28760），导致启动后出现**两套 uvicorn 后端**同时运行，只有一套绑定 9000 端口，另一套成为孤儿进程白白占用内存。
+**问题实例（2026-05-14）**：旧的全局清理方式可能误伤其他项目；如果只看端口又可能遗漏 `.venv\Scripts\python.exe start.py`（PID 28760）这类本项目残留，导致启动后出现**两套 uvicorn 后端**同时运行，只有一套绑定 9000 端口，另一套成为孤儿进程白白占用内存。
 
 **必须执行的清理步骤（按顺序）**：
 
 ```bash
-# 1. 先杀全部 Python（git bash 用双斜杠）
-taskkill //F //IM python.exe //T
+# 1. 先定位 Seele 自己的 Python 进程
+powershell -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'python' -and $_.CommandLine -match 'D:\\seele|seele-backend|start.py' } | Select-Object ProcessId,CommandLine"
 
-# 2. 验证是否真的杀干净了——这条不能省
-tasklist | grep -i python
+# 2. 只杀上一步确认属于 Seele 的 PID
+powershell -Command "Stop-Process -Id <pid> -Force"
 
-# 3. 如果还有残留，用 powershell 补充清理
-powershell -Command "Stop-Process -Name python -Force"
+# 3. 验证是否还有 Seele 残留——这条不能省
+powershell -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'python' -and $_.CommandLine -match 'D:\\seele|seele-backend|start.py' } | Select-Object ProcessId,CommandLine"
 
 # 4. 确认端口没有 LISTENING
 netstat -ano | findstr :9000
@@ -126,7 +136,7 @@ netstat -ano | findstr :8000
 ```
 
 **为什么不能跳过验证**：
-- `taskkill` 按进程名匹配，不同路径的 `python.exe` 理论上都会被匹配，但 Windows 下可能存在进程句柄未释放、子进程与父进程脱离等情况
+- 全局 `taskkill` / `Stop-Process -Name python` 会影响其他项目，不再作为默认操作
 - `start.py` 内部可能启动了子进程（uvicorn + worker），`taskkill //T` 虽然会杀子进程，但如果子进程已经脱离父进程关系，可能幸存
 - 残留的旧进程不会报错，只会静默消耗资源，导致代码热重载失效、数据库连接池耗尽等隐蔽问题
 

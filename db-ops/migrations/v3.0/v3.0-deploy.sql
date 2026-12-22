@@ -21,6 +21,8 @@ SET @sql := IF(@exist = 0,
     'SELECT "industry_detail already exists" AS msg'
 );
 
+-- 注：v3.0.1 追加 stock_pool_monthly（月度 L1 池成员快照），见文件末尾 §3。
+
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
@@ -44,3 +46,25 @@ SET
     END,
     transfer_fee = ROUND(amount * @transfer_rate, 2)
 WHERE trade_type IN ('BUY', 'SELL');
+
+
+-- ============================================================
+-- 3. stock_pool_monthly：月度 L1 池成员快照（v3.0.1 追加，幂等）
+-- ============================================================
+-- 口径见 docs/strategy-v3.md §2；由 seele-backend/scripts/backfill_pool_indicators.py 回填。
+CREATE TABLE IF NOT EXISTS stock_pool_monthly (
+    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    ym CHAR(7) NOT NULL COMMENT '月份 YYYY-MM',
+    snap_date DATE NOT NULL COMMENT '快照日（当月第一个交易日）',
+    symbol VARCHAR(20) NOT NULL COMMENT '股票代码',
+    name VARCHAR(100) DEFAULT NULL COMMENT '股票名称（stock_basic 当前名称，存在时点偏差）',
+    close DECIMAL(18,4) DEFAULT NULL COMMENT '快照日收盘价',
+    turnover DECIMAL(18,4) DEFAULT NULL COMMENT '快照日换手率(%)',
+    amount DECIMAL(18,4) DEFAULT NULL COMMENT '快照日成交额(元)',
+    est_cap_yi DECIMAL(18,4) DEFAULT NULL COMMENT '估算流通市值(亿元) = amount*100/turnover/1e8',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    UNIQUE KEY uq_pool_monthly_ym_symbol (ym, symbol),
+    KEY idx_pool_monthly_symbol (symbol),
+    KEY idx_pool_monthly_snap (snap_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='月度L1股票池成员快照';
