@@ -10,7 +10,9 @@ const props = defineProps({
   showClose: { type: Boolean, default: true },
   showTurnover: { type: Boolean, default: true },
   showAmount: { type: Boolean, default: true },
-  showMaBull: { type: Boolean, default: true }
+  showMaBull: { type: Boolean, default: true },
+  showTurnoverMax: { type: Boolean, default: false },
+  showMa60Above: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:modelValue', 'search', 'reset'])
@@ -23,6 +25,10 @@ function toggleCollapsed () {
 
 function updateField (key, value) {
   emit('update:modelValue', { ...props.modelValue, [key]: value })
+}
+
+function onNumInput (key, raw) {
+  updateField(key, raw === '' ? null : Number(raw))
 }
 
 function onSearch () {
@@ -90,10 +96,21 @@ function onReset () {
     <label v-if="showTurnover" class="field">
       <span class="field-label">换手≥(%)</span>
       <input
-        :value="modelValue.avgTurnoverMin"
-        @input="updateField('avgTurnoverMin', Number($event.target.value))"
+        :value="modelValue.avgTurnoverMin ?? ''"
+        @input="onNumInput('avgTurnoverMin', $event.target.value)"
         type="number"
-        placeholder="2"
+        placeholder="不限"
+        @keyup.enter="onSearch"
+      />
+    </label>
+    <label v-if="showTurnoverMax" class="field">
+      <span class="field-label">换手≤(%)</span>
+      <input
+        :value="modelValue.avgTurnoverMax ?? ''"
+        @input="onNumInput('avgTurnoverMax', $event.target.value)"
+        type="number"
+        step="0.1"
+        placeholder="1.5"
         @keyup.enter="onSearch"
       />
     </label>
@@ -112,6 +129,14 @@ function onReset () {
       <input
         :checked="modelValue.maBull"
         @change="updateField('maBull', $event.target.checked); onSearch()"
+        type="checkbox"
+      />
+    </label>
+    <label v-if="showMa60Above" class="field checkbox-field">
+      <span class="field-label">MA60上方</span>
+      <input
+        :checked="modelValue.closeAboveMa60"
+        @change="updateField('closeAboveMa60', $event.target.checked); onSearch()"
         type="checkbox"
       />
     </label>

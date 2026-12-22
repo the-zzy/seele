@@ -111,8 +111,11 @@ class MainwavePickerQuery(StockBasicQuery):
     pct_chg_min: Optional[float] = Field(None, description="涨幅最小值(%)")
     pct_chg_max: Optional[float] = Field(None, description="涨幅最大值(%)")
     avg_turnover_min: Optional[float] = Field(None, description="10日平均换手率最小值(%)")
+    avg_turnover_max: Optional[float] = Field(None, description="10日平均换手率最大值(%)")
     avg_amount_min: Optional[float] = Field(None, description="10日平均成交额最小值(元)")
-    ma_bull: Optional[bool] = Field(None, description="均线多头排列")
+    ma_bull: Optional[bool] = Field(None, description="均线多头排列(close>MA5>MA10)")
+    close_above_ma60: Optional[bool] = Field(None, description="收盘价在MA60上方（中期趋势保护）")
+    filter_profit: bool = Field(default=False, description="是否启用最新财报盈利硬过滤（有未来函数风险，默认关闭）")
     lower_boundary_first_bull: bool = Field(default=False, description="靠近动态下轨的第一根阳线")
     lower_boundary_volume_confirm: bool = Field(default=False, description="下轨首阳量能确认")
 

@@ -1,164 +1,115 @@
 """
-主升浪选股评分服务 v2.1
+主升浪选股评分服务 v3.0（2026-12 修复版）
 
-评分体系全推翻后当前维度（后续可继续扩展）：
-- 趋势分：启动日到最近交易日，收盘价与 MA5/MA10/MA20 的相对位置
-- 强势分：启动日到最近交易日，每日涨跌幅区间累计
-- 动量分：启动日到最近交易日，大涨/大跌日是否伴随换手率放大
+三维评分重构（对外字段名不变：total / trend_score / strength_score / momentum_score / hard_pass）：
+- 趋势分 trend_score（0~100）：低 20 日振幅平稳度（60%）+ 贴近 MA20 适中乖离（40%，锚定 3% 附近健康推升）
+- 强势分 strength_score（0~100）：近 10 日涨幅 ret10 强弱（剔除短线暴涨后的极端乖离，配合趋势分过滤追高）
+- 动量分 momentum_score（0~100）：10 日均换手率的反向强度（量能温和不拥挤加分，替代原版放量大涨爆加 5 倍换手）
+- total = 0.50 * trend + 0.20 * strength + 0.30 * momentum（0~100 分），hard_pass = total >= 60
+
+关键口径约束：
+1. 三个分项均在「当日全部入池股票」集合内做截面百分位（0~100）映射，消除原版从启动日累加导致的
+   窗口长短不一、老票分数永远碾压新票的问题，也让 hard_pass 60 分线在不同市况下稳定对应综合排名靠前的股票。
+   因此调用方（crud.get_mainwave_list）必须先对全部入池股票调用本函数再排序分页，不可只传当前页股票。
+2. 均线与均换手由 stock_daily 自算，不再依赖 stock_daily_indicator（该表 2022-2025 年仅覆盖约 890 只股票）。
 """
+import numpy as np
 
-from typing import List, Dict, Optional, Set
-from datetime import datetime
+from typing import List, Dict, Optional
+from datetime import datetime, timedelta
 from collections import defaultdict
-from sqlalchemy.orm import Session, load_only
-from sqlalchemy import distinct, and_
+
+from sqlalchemy.orm import Session
 
 from app import models
 
 
-def _calc_trend_score(dailies: List[Dict]) -> float:
-    """趋势分
-
-    遍历启动日到最近交易日的每个交易日：
-    - 收盘价 ≥ MA5：+3；跌破 MA5：-1
-    - 收盘价 ≥ MA10：+2；跌破 MA10：-2
-    - 收盘价 ≥ MA20：+1；跌破 MA20：-3
-    """
-    score = 0.0
-    for d in dailies:
-        close = d.get('close')
-        ma5 = d.get('ma5')
-        ma10 = d.get('ma10')
-        ma20 = d.get('ma20')
-
-        if close is not None and ma5 is not None and float(ma5) != 0:
-            if float(close) >= float(ma5):
-                score += 3
-            else:
-                score -= 1
-
-        if close is not None and ma10 is not None and float(ma10) != 0:
-            if float(close) >= float(ma10):
-                score += 2
-            else:
-                score -= 2
-
-        if close is not None and ma20 is not None and float(ma20) != 0:
-            if float(close) >= float(ma20):
-                score += 1
-            else:
-                score -= 3
-
-    return round(score, 2)
+def _percentile_0_100(values: np.ndarray) -> np.ndarray:
+    """截面百分位映射到 0~100（最小值 0、最大值 100，stable 排序，规则与本地研究引擎 cs_rank*100 完全一致）。"""
+    n = len(values)
+    if n == 0:
+        return values.astype(np.float64)
+    if n == 1:
+        return np.array([50.0], dtype=np.float64)
+    r = np.empty(n, dtype=np.float64)
+    order = np.argsort(values, kind='stable')
+    r[order] = np.arange(n, dtype=np.float64) / (n - 1) * 100.0
+    return r
 
 
-def _calc_strength_score(dailies: List[Dict]) -> float:
-    """强势分
+def _fetch_score_raw_metrics(db: Session, symbols: List[str], trade_date) -> Dict[str, Dict]:
+    """从 stock_daily 自算评分原始指标（不复用 stock_daily_indicator），按 symbol 返回最新一行指标。"""
+    if not symbols:
+        return {}
+    if isinstance(trade_date, str):
+        s = trade_date.strip()
+        dt = datetime.strptime(s[:10], '%Y-%m-%d').date() if '-' in s else datetime.strptime(s[:8], '%Y%m%d').date()
+    else:
+        dt = trade_date
 
-    遍历启动日到最近交易日的每个交易日：
-    - 涨幅 > 9%：+3
-    - 5% ≤ 涨幅 ≤ 9%：+2
-    - 0% ≤ 涨幅 < 5%：+1
-    - 涨幅 < -9%：-3
-    - -9% ≤ 涨幅 ≤ -5%：-2
-    - -5% < 涨幅 < 0%：-1
-    """
-    score = 0.0
-    for d in dailies:
-        pct = d.get('pct_chg')
-        if pct is None:
+    start_date = dt - timedelta(days=75)
+    rows = (
+        db.query(
+            models.StockDaily.symbol,
+            models.StockDaily.trade_date,
+            models.StockDaily.high,
+            models.StockDaily.low,
+            models.StockDaily.close,
+            models.StockDaily.turnover,
+        )
+        .filter(
+            models.StockDaily.symbol.in_(symbols),
+            models.StockDaily.trade_date >= start_date,
+            models.StockDaily.trade_date <= dt,
+        )
+        .order_by(models.StockDaily.symbol, models.StockDaily.trade_date.asc())
+        .all()
+    )
+    grouped: Dict[str, List] = defaultdict(list)
+    for sym, d, h, l, c, t in rows:
+        if c is None or float(c) <= 0:
             continue
-        pct = float(pct)
+        grouped[sym].append((d, float(h) if h is not None else float(c),
+                             float(l) if l is not None else float(c), float(c), float(t) if t is not None else 0.0))
 
-        if pct > 9:
-            score += 3
-        elif pct >= 5:
-            score += 2
-        elif pct >= 0:
-            score += 1
-        elif pct < -9:
-            score -= 3
-        elif pct <= -5:
-            score -= 2
-        else:
-            score -= 1
-
-    return round(score, 2)
-
-
-def _calc_momentum_score(dailies: List[Dict]) -> float:
-    """动量分
-
-    遍历启动日到最近交易日的每个交易日：
-    - 涨幅 > 5% 且 换手率 > 五日平均换手率：+5 * (换手率 / 五日平均换手率)
-    - 涨幅 < -5% 且 换手率 > 五日平均换手率：-5 * (换手率 / 五日平均换手率)
-    """
-    score = 0.0
-    for d in dailies:
-        pct = d.get('pct_chg')
-        turnover = d.get('turnover')
-        turnover_ma5 = d.get('turnover_ma5')
-
-        if pct is None or turnover is None or turnover_ma5 is None:
+    out: Dict[str, Dict] = {}
+    for sym, items in grouped.items():
+        if len(items) < 20:
             continue
-        pct = float(pct)
-        turnover = float(turnover)
-        turnover_ma5 = float(turnover_ma5)
-
-        if turnover_ma5 <= 0:
-            continue
-
-        if pct > 5 and turnover > turnover_ma5:
-            score += 5 * (turnover / turnover_ma5)
-        elif pct < -5 and turnover > turnover_ma5:
-            score -= 5 * (turnover / turnover_ma5)
-
-    return round(score, 2)
-
-
-def _records_to_dailies(recs, launch_date_str: Optional[str]) -> List[Dict]:
-    """将查询记录转换为评分所需的日线字典，并按日期由旧到新排序。
-
-    recs 元素：按日期 desc 排列的 tuple，格式为
-    (trade_date, close, pct_chg, turnover, ma5, ma10, ma20, turnover_ma5)
-    """
-    dailies = []
-    for r in recs:
-        trade_date = str(r[0])
-        if launch_date_str and trade_date < launch_date_str:
-            continue
-        dailies.append({
-            'trade_date': trade_date,
-            'close': r[1],
-            'pct_chg': r[2],
-            'turnover': r[3],
-            'ma5': r[4],
-            'ma10': r[5],
-            'ma20': r[6],
-            'turnover_ma5': r[7],
-        })
-    # 转为由旧到新，保证遍历顺序与"启动日到最近"一致
-    dailies.reverse()
-    return dailies
+        closes = np.array([x[3] for x in items], dtype=np.float64)
+        highs = np.array([x[1] for x in items], dtype=np.float64)
+        lows = np.array([x[2] for x in items], dtype=np.float64)
+        turns = np.array([x[4] for x in items], dtype=np.float64)
+        ma20 = closes[-20:].mean()
+        range20 = highs[-20:].max() / max(lows[-20:].min(), 1e-6) - 1.0
+        ret10 = closes[-1] / closes[-11] - 1.0 if len(closes) >= 11 else np.nan
+        trn10 = turns[-10:].mean() if len(turns) >= 10 else np.nan
+        bias_dev = closes[-1] / ma20 - 1.0 if ma20 > 0 else np.nan
+        out[sym] = {
+            'range20': range20,
+            'bias_dev': bias_dev,
+            'ret10': ret10,
+            'trn10': trn10,
+            'ma20': float(ma20),
+        }
+    return out
 
 
-def calculate_mainwave_score(
-    stock: dict,
-    launch_dailies: List[Dict],
-) -> dict:
-    """计算单只股票的主升浪评分
-
-    Returns:
-        dict: 包含 total 总分及各维度分数的字典
-    """
-    trend_score = _calc_trend_score(launch_dailies)
-    strength_score = _calc_strength_score(launch_dailies)
-    momentum_score = _calc_momentum_score(launch_dailies)
-
-    total = trend_score + strength_score + momentum_score
-
+def calculate_mainwave_score(stock: dict, launch_dailies: List[Dict]) -> dict:
+    """单只股票兼容兜底接口：基于给定日线序列按锚定近似给出三维分（批量排序请使用 batch_calculate_scores 的池内截面分）。"""
+    closes = np.array([float(d['close']) for d in launch_dailies if d.get('close') is not None], dtype=np.float64)
+    if len(closes) < 20:
+        return {'total': 0.0, 'trend_score': 0.0, 'strength_score': 0.0, 'momentum_score': 0.0, 'hard_pass': False}
+    ma20 = closes[-20:].mean()
+    ret10 = closes[-1] / closes[-11] - 1.0 if len(closes) >= 11 else 0.0
+    bias_dev = closes[-1] / ma20 - 1.0 if ma20 > 0 else 0.0
+    # 温和趋势/强度经验锚点映射，仅供单票独立调用兜底
+    trend_score = round(float(np.clip(100.0 - abs(bias_dev - 0.03) * 800.0, 0, 100)), 2)
+    strength_score = round(float(np.clip(50.0 + ret10 * 500.0, 0, 100)), 2)
+    momentum_score = 50.0
+    total = round(0.5 * trend_score + 0.2 * strength_score + 0.3 * momentum_score, 2)
     return {
-        'total': round(total, 2),
+        'total': total,
         'trend_score': trend_score,
         'strength_score': strength_score,
         'momentum_score': momentum_score,
@@ -191,43 +142,66 @@ def _fetch_recent_records(
     symbols: List[str],
     date_list: List,
 ) -> Dict[str, List]:
-    """统一查询最近日线+指标数据，按 symbol 分组返回。
+    """统一查询日线并自算 MA5/10/20 与 5 日均换手，按 symbol 分组返回（按日期降序）。
 
-    返回字典：symbol -> 记录列表，每条记录格式为
-    (trade_date, close, pct_chg, turnover, ma5, ma10, ma20, turnover_ma5)
-    按 trade_date desc 排列。
+    返回 tuple 结构保持原样：(trade_date, close, pct_chg, turnover, ma5, ma10, ma20, turnover_ma5)。
+    MA 和均换手基于该股 stock_daily.close/turnover 自算，不依赖指标表覆盖范围；
+    tuple 前 4 列保持原始字段不变，兼容 backtest_engine._get_klines。
     """
-    recent_records = (
+    if not symbols or not date_list:
+        return {}
+    min_date = min(date_list)
+    # 向前多取 45 个自然日以保证 MA20 满窗口（自然日跨度覆盖节假日）
+    start_bound = min_date - timedelta(days=45)
+    rows = (
         db.query(
             models.StockDaily.symbol,
             models.StockDaily.trade_date,
             models.StockDaily.close,
             models.StockDaily.pct_chg,
             models.StockDaily.turnover,
-            models.StockDailyIndicator.ma5,
-            models.StockDailyIndicator.ma10,
-            models.StockDailyIndicator.ma20,
-            models.StockDailyIndicator.turnover_ma5,
-        )
-        .outerjoin(
-            models.StockDailyIndicator,
-            and_(
-                models.StockDaily.symbol == models.StockDailyIndicator.symbol,
-                models.StockDaily.trade_date == models.StockDailyIndicator.trade_date,
-            ),
         )
         .filter(
             models.StockDaily.symbol.in_(symbols),
-            models.StockDaily.trade_date.in_(date_list),
+            models.StockDaily.trade_date >= start_bound,
+            models.StockDaily.trade_date <= max(date_list),
         )
-        .order_by(models.StockDaily.symbol, models.StockDaily.trade_date.desc())
+        .order_by(models.StockDaily.symbol, models.StockDaily.trade_date.asc())
         .all()
     )
 
-    records_by_symbol: Dict[str, List] = defaultdict(list)
-    for r in recent_records:
-        records_by_symbol[r[0]].append(r[1:])
-    return records_by_symbol
+    grouped: Dict[str, List] = defaultdict(list)
+    for sym, d, c, p, t in rows:
+        grouped[sym].append((d, c, p, t))
+
+    date_set = set(date_list)
+    out: Dict[str, List] = {}
+    for sym, items in grouped.items():
+        closes = np.array([float(x[1]) if x[1] is not None else np.nan for x in items], dtype=np.float64)
+        turns = np.array([float(x[3]) if x[3] is not None else np.nan for x in items], dtype=np.float64)
+        recs_desc = []
+        for i in range(len(items) - 1, -1, -1):
+            d = items[i][0]
+            if d not in date_set:
+                continue
+            def _ma(arr, n):
+                if i + 1 < n:
+                    return None
+                seg = arr[i - n + 1:i + 1]
+                return float(seg.mean()) if np.isfinite(seg).all() else None
+            recs_desc.append((
+                d,
+                items[i][1],
+                items[i][2],
+                items[i][3],
+                _ma(closes, 5),
+                _ma(closes, 10),
+                _ma(closes, 20),
+                _ma(turns, 5),
+            ))
+        if recs_desc:
+            out[sym] = recs_desc
+    return out
 
 
 def batch_calculate_scores(
@@ -236,37 +210,53 @@ def batch_calculate_scores(
     trade_date: str,
     records_by_symbol: Optional[Dict[str, List]] = None,
 ) -> List[dict]:
-    """批量计算主升浪评分并附加到股票数据中
+    """批量计算主升浪三维评分（0~100 分制），结果写回每个 stock['score']。
 
-    Args:
-        db: 数据库 Session
-        stocks: get_mainwave_list 返回的股票字典列表，需已包含 launch_date
-        trade_date: 交易日期字符串（YYYY-MM-DD 或 YYYYMMDD）
-        records_by_symbol: 可选，已查询好的日线数据（由 batch_calculate_mainwave_layers 提供）
-
-    Returns:
-        附加了 score 字段的 stocks 列表
+    重要：截面百分位在传入的 stocks 集合内计算，调用方须传入当日【全部入池股票】（而非仅当前页），
+    才能保证分页查看与按分数排序时同一只股票的分数一致。
     """
     if not stocks:
         return stocks
 
     symbols = [s['symbol'] for s in stocks]
+    metrics = _fetch_score_raw_metrics(db, symbols, trade_date)
 
-    if records_by_symbol is None:
-        date_list = _get_date_list(db, trade_date)
-        records_by_symbol = _fetch_recent_records(db, symbols, date_list)
+    valid_items = []
+    for idx, s in enumerate(stocks):
+        m = metrics.get(s['symbol'])
+        if not m or not all(np.isfinite([m['range20'], m['bias_dev'], m['ret10'], m['trn10']])):
+            continue
+        valid_items.append((idx, m))
 
-    for stock in stocks:
-        symbol = stock['symbol']
-        recs = records_by_symbol.get(symbol, [])
-        launch_date = stock.get('launch_date')
-        if not launch_date and recs:
-            launch_date = str(recs[-1][0])
+    if not valid_items:
+        for s in stocks:
+            s['score'] = {'total': 0.0, 'trend_score': 0.0, 'strength_score': 0.0, 'momentum_score': 0.0, 'hard_pass': False}
+        return stocks
 
-        launch_dailies = _records_to_dailies(recs, launch_date)
-        score = calculate_mainwave_score(stock, launch_dailies)
-        stock['score'] = score
+    sub1 = np.array([-m['range20'] for _, m in valid_items], dtype=np.float64)
+    sub2 = np.array([-abs(m['bias_dev'] - 0.03) for _, m in valid_items], dtype=np.float64)
+    ret10_arr = np.array([m['ret10'] for _, m in valid_items], dtype=np.float64)
+    mom_arr = np.array([-m['trn10'] for _, m in valid_items], dtype=np.float64)
 
+    trend = (0.6 * _percentile_0_100(sub1) + 0.4 * _percentile_0_100(sub2))
+    strength = _percentile_0_100(ret10_arr)
+    momentum = _percentile_0_100(mom_arr)
+    total = 0.50 * trend + 0.20 * strength + 0.30 * momentum
+
+    scored_by_idx = {}
+    for k, (idx, _) in enumerate(valid_items):
+        scored_by_idx[idx] = {
+            'total': round(float(total[k]), 2),
+            'trend_score': round(float(trend[k]), 2),
+            'strength_score': round(float(strength[k]), 2),
+            'momentum_score': round(float(momentum[k]), 2),
+            'hard_pass': bool(total[k] >= 60),
+        }
+
+    for idx, s in enumerate(stocks):
+        s['score'] = scored_by_idx.get(idx, {
+            'total': 0.0, 'trend_score': 0.0, 'strength_score': 0.0, 'momentum_score': 0.0, 'hard_pass': False,
+        })
     return stocks
 
 

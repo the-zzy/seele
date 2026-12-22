@@ -403,41 +403,28 @@ class StockBasicCRUD:
         db: Session,
         query: schemas.MainwavePickerQuery,
     ) -> tuple[List[dict], int, str]:
-        """主升浪选股查询（关联日线及指标表）
+        """主升浪选股查询（2026-12 修复版）。
 
-        返回: (数据列表, 总数, 实际使用的交易日期)
+        修复点：
+        - 均线/均换手/均额改由 stock_daily 自算，不再依赖 stock_daily_indicator（该表 2022-2025 仅覆盖约 890 股）；
+        - 均线、10日均额/均换手等数值型筛选统一在自算指标上执行（消除指标表缺失导致的隐性漏股）；
+        - 一律先对【全部入池股票】计算截面三维评分，再排序分页，保证任意分页/排序下分数口径一致；
+        - 默认不再强制最新财报盈利硬过滤（消除回测未来函数），需要时可显式传 filter_profit=True。
         """
-        # 确定交易日期：优先使用传入的日期，否则取 indicator 表最新有数据的交易日
+        from collections import defaultdict
+        import numpy as np
+
         trade_date = query.trade_date
         if not trade_date:
-            from sqlalchemy import distinct
-            latest_indicator_date = (
-                db.query(distinct(models.StockDailyIndicator.trade_date))
-                .order_by(models.StockDailyIndicator.trade_date.desc())
+            latest_daily = (
+                db.query(models.StockDaily.trade_date)
+                .order_by(models.StockDaily.trade_date.desc())
                 .first()
             )
-            if latest_indicator_date:
-                trade_date = str(latest_indicator_date[0])
-            else:
-                latest_date = trade_calendar_crud.get_latest(db)
-                if latest_date:
-                    trade_date = str(latest_date)
-                else:
-                    trade_date = date.today().strftime("%Y-%m-%d")
-        else:
-            # 用户明确选择了日期：有数据就查，没数据直接返回空，不自动切换
-            formatted_check = trade_date.replace("-", "")
-            has_indicator = (
-                db.query(models.StockDailyIndicator)
-                .filter(models.StockDailyIndicator.trade_date == formatted_check)
-                .first()
-            )
-            if not has_indicator:
-                return [], 0, trade_date
-        formatted_date = trade_date.replace("-", "")
+            trade_date = str(latest_daily[0]) if latest_daily else date.today().strftime("%Y-%m-%d")
+        formatted_date = str(trade_date).replace("-", "")
         holding_symbols = _get_holding_symbols(db)
 
-        # 取每只股票的最新财务指标，避免与 stock_daily 产生笛卡尔积
         financial_subq = (
             db.query(
                 models.StockFinancialIndicator.symbol,
@@ -464,156 +451,145 @@ class StockBasicCRUD:
             .subquery()
         )
 
-        def _build_base_query():
-            """构建基础查询（含所有 JOIN 和 trade_date 过滤）"""
-            return (
-                db.query(
-                    models.StockDaily,
-                    models.StockBasic.name.label("stock_name"),
-                    models.StockBasic.industry,
-                    models.StockBasic.market,
-                    models.StockBasic.area,
-                    models.StockBasic.float_market_cap,
-                    models.StockDailyIndicator.ma5,
-                    models.StockDailyIndicator.ma10,
-                    models.StockDailyIndicator.ma20,
-                    models.StockDailyIndicator.ma30,
-                    models.StockDailyIndicator.ma60,
-                    models.StockDailyIndicator.vol_ma5,
-                    models.StockDailyIndicator.vol_ma10,
-                    models.StockDailyIndicator.amount_ma5,
-                    models.StockDailyIndicator.amount_ma10,
-                    models.StockDailyIndicator.turnover_ma5,
-                    models.StockDailyIndicator.turnover_ma10,
-                    models.StockDailyIndicator.chg_5d,
-                    models.StockDailyIndicator.chg_10d,
-                    models.StockDailyIndicator.adx,
-                    financial_q.c.net_profit,
-                    financial_q.c.net_profit_yoy,
-                    financial_q.c.total_revenue,
-                    financial_q.c.roe,
-                )
-                .join(models.StockBasic, models.StockDaily.symbol == models.StockBasic.symbol)
-                .outerjoin(
-                    models.StockDailyIndicator,
-                    and_(
-                        models.StockDaily.symbol == models.StockDailyIndicator.symbol,
-                        models.StockDaily.trade_date == models.StockDailyIndicator.trade_date,
-                    ),
-                )
-                .outerjoin(
-                    financial_q,
-                    models.StockDaily.symbol == financial_q.c.symbol,
-                )
-                .filter(models.StockDaily.trade_date == formatted_date)
-                .options(load_only(
-                    models.StockDaily.id,
-                    models.StockDaily.trade_date,
-                    models.StockDaily.symbol,
-                    models.StockDaily.open,
-                    models.StockDaily.high,
-                    models.StockDaily.low,
-                    models.StockDaily.close,
-                    models.StockDaily.volume,
-                    models.StockDaily.amount,
-                    models.StockDaily.amplitude,
-                    models.StockDaily.pct_chg,
-                    models.StockDaily.price_change,
-                    models.StockDaily.turnover,
+        min_fcap = float(query.float_market_cap_min) if query.float_market_cap_min is not None else 100.0
+        q = (
+            db.query(
+                models.StockDaily,
+                models.StockBasic.name.label("stock_name"),
+                models.StockBasic.industry,
+                models.StockBasic.market,
+                models.StockBasic.area,
+                financial_q.c.net_profit,
+                financial_q.c.net_profit_yoy,
+                financial_q.c.total_revenue,
+                financial_q.c.roe,
+            )
+            .join(models.StockBasic, models.StockDaily.symbol == models.StockBasic.symbol)
+            .outerjoin(financial_q, models.StockDaily.symbol == financial_q.c.symbol)
+            .filter(models.StockDaily.trade_date == formatted_date)
+            .options(load_only(
+                models.StockDaily.id,
+                models.StockDaily.trade_date,
+                models.StockDaily.symbol,
+                models.StockDaily.open,
+                models.StockDaily.high,
+                models.StockDaily.low,
+                models.StockDaily.close,
+                models.StockDaily.volume,
+                models.StockDaily.amount,
+                models.StockDaily.amplitude,
+                models.StockDaily.pct_chg,
+                models.StockDaily.price_change,
+                models.StockDaily.turnover,
+            ))
+        )
+        q = apply_short_term_base_pool_filter(q, formatted_date, min_float_market_cap=min_fcap)
+        if query.close_max is not None:
+            q = q.filter(models.StockDaily.close <= query.close_max)
+        if query.symbol and query.name:
+            q = q.filter(or_(
+                models.StockBasic.symbol.like(f"%{query.symbol}%"),
+                models.StockBasic.name.like(f"%{query.name}%"),
+            ))
+        elif query.symbol:
+            q = q.filter(models.StockBasic.symbol.like(f"%{query.symbol}%"))
+        elif query.name:
+            q = q.filter(models.StockBasic.name.like(f"%{query.name}%"))
+        if query.filter_profit:
+            q = q.filter(
+                or_(financial_q.c.net_profit.is_(None), financial_q.c.net_profit > 0),
+                or_(financial_q.c.total_revenue.is_(None), financial_q.c.total_revenue > 0),
+            )
+
+        base_rows = q.all()
+        if not base_rows:
+            return [], 0, trade_date
+
+        symbols = [r[0].symbol for r in base_rows]
+        from datetime import timedelta
+        base_dt = datetime.strptime(formatted_date, "%Y%m%d").date()
+        hist_rows = (
+            db.query(
+                models.StockDaily.symbol,
+                models.StockDaily.trade_date,
+                models.StockDaily.close,
+                models.StockDaily.volume,
+                models.StockDaily.amount,
+                models.StockDaily.turnover,
+            )
+            .filter(
+                models.StockDaily.symbol.in_(symbols),
+                models.StockDaily.trade_date >= base_dt - timedelta(days=100),
+                models.StockDaily.trade_date <= base_dt,
+            )
+            .order_by(models.StockDaily.symbol, models.StockDaily.trade_date.asc())
+            .all()
+        )
+        hist_by_sym = defaultdict(list)
+        for s, d, c, v, a, t in hist_rows:
+            if c is not None and float(c) > 0:
+                hist_by_sym[s].append((
+                    d, float(c), float(v) if v is not None else 0.0,
+                    float(a) if a is not None else 0.0, float(t) if t is not None else 0.0,
                 ))
-            )
 
-        def _apply_text_filters(q):
-            """应用文本筛选条件"""
-            if query.symbol and query.name:
-                return q.filter(
-                    or_(
-                        models.StockBasic.symbol.like(f"%{query.symbol}%"),
-                        models.StockBasic.name.like(f"%{query.name}%"),
-                    )
-                )
-            if query.symbol:
-                q = q.filter(models.StockBasic.symbol.like(f"%{query.symbol}%"))
-            if query.name:
-                q = q.filter(models.StockBasic.name.like(f"%{query.name}%"))
-            return q
-
-        def _apply_picker_filters(q):
-            """应用选股特有的硬性门槛（不包含 trade_date）"""
-            q = apply_short_term_base_pool_filter(q, formatted_date)
-            if query.close_max is not None:
-                q = q.filter(models.StockDaily.close <= query.close_max)
-            if query.avg_turnover_min is not None:
-                q = q.filter(models.StockDailyIndicator.turnover_ma10 >= query.avg_turnover_min)
-            # 前端已把亿元转换为元，直接使用
-            if query.avg_amount_min is not None:
-                q = q.filter(models.StockDailyIndicator.amount_ma10 >= query.avg_amount_min)
-            if query.ma_bull:
-                q = q.filter(
-                    models.StockDaily.close > models.StockDailyIndicator.ma5,
-                    models.StockDailyIndicator.ma5 > models.StockDailyIndicator.ma10,
-                )
-            # 财务数据过滤：允许缺失（NULL），有数据则要求盈利
-            q = q.filter(
-                or_(
-                    financial_q.c.net_profit.is_(None),
-                    financial_q.c.net_profit > 0,
-                ),
-                or_(
-                    financial_q.c.total_revenue.is_(None),
-                    financial_q.c.total_revenue > 0,
-                ),
-            )
-            # MA5偏离不再在SQL层硬性过滤，由Python评分层处理
-            # 保留ma5非空检查以确保指标数据存在
-            q = q.filter(
-                models.StockDailyIndicator.ma5.isnot(None),
-                models.StockDailyIndicator.ma5 > 0,
-            )
-            return q
-
-        def _build_item(row):
-            """将查询结果行组装为字典"""
+        all_data = []
+        for row in base_rows:
             (
-                daily,
-                stock_name,
-                industry,
-                market,
-                area,
-                float_market_cap,
-                ma5,
-                ma10,
-                ma20,
-                ma30,
-                ma60,
-                vol_ma5,
-                vol_ma10,
-                amount_ma5,
-                amount_ma10,
-                turnover_ma5,
-                turnover_ma10,
-                chg_5d,
-                chg_10d,
-                adx,
-                net_profit,
-                net_profit_yoy,
-                total_revenue,
-                roe,
+                daily, stock_name, industry, market, area,
+                net_profit, net_profit_yoy, total_revenue, roe,
             ) = row
-            # 用实时数据估算流通市值
-            # 流通市值(亿元) ≈ (成交量×100÷换手率%) × 股价 ÷ 1亿
-            effective_float_market_cap = None
-            if daily.volume and daily.turnover and daily.close:
-                try:
-                    vol = float(daily.volume)
-                    turn = float(daily.turnover)
-                    price = float(daily.close)
-                    if vol > 0 and turn > 0:
-                        total_shares = vol * 100.0 / turn
-                        effective_float_market_cap = round(total_shares * price / 100000000, 2)
-                except (ZeroDivisionError, TypeError, ValueError):
-                    pass
-            return {
+            h = hist_by_sym.get(daily.symbol, [])
+            if not h or str(h[-1][0]).replace("-", "") != formatted_date:
+                continue
+            closes = np.array([x[1] for x in h], dtype=np.float64)
+            vols = np.array([x[2] for x in h], dtype=np.float64)
+            amts = np.array([x[3] for x in h], dtype=np.float64)
+            turns = np.array([x[4] for x in h], dtype=np.float64)
+            bar_count = len(closes)
+            # 上市满 60 个交易日过滤（对齐回测新股过滤）
+            if bar_count < 60:
+                continue
+
+            def _m(arr, n):
+                return float(arr[-n:].mean()) if len(arr) >= n else None
+
+            ma5, ma10, ma20, ma30, ma60 = (_m(closes, k) for k in (5, 10, 20, 30, 60))
+            trn_ma5, trn_ma10 = _m(turns, 5), _m(turns, 10)
+            amt_ma5, amt_ma10 = _m(amts, 5), _m(amts, 10)
+            vol_ma5, vol_ma10 = _m(vols, 5), _m(vols, 10)
+            chg_5d = float((closes[-1] / closes[-6] - 1.0) * 100.0) if len(closes) >= 6 else None
+            chg_10d = float((closes[-1] / closes[-11] - 1.0) * 100.0) if len(closes) >= 11 else None
+            ret_day_pct = float((closes[-1] / closes[-2] - 1.0) * 100.0) if len(closes) >= 2 else None
+
+            close_f = float(daily.close)
+            if query.avg_turnover_min is not None and (trn_ma10 is None or trn_ma10 < query.avg_turnover_min):
+                continue
+            if query.avg_turnover_max is not None and (trn_ma10 is None or trn_ma10 > query.avg_turnover_max):
+                continue
+            if query.avg_amount_min is not None and (amt_ma10 is None or amt_ma10 < query.avg_amount_min):
+                continue
+            if query.ma_bull:
+                if ma5 is None or ma10 is None or not (close_f > ma5 > ma10):
+                    continue
+            if query.close_above_ma60:
+                if ma60 is None or close_f <= ma60:
+                    continue
+            # 当日涨跌幅过滤使用 close/prev_close 口径（与本地回测 pct_raw 一致）
+            if query.pct_chg_min is not None and (ret_day_pct is None or ret_day_pct < query.pct_chg_min):
+                continue
+            if query.pct_chg_max is not None and (ret_day_pct is None or ret_day_pct >= query.pct_chg_max):
+                continue
+
+            vol_today = float(daily.volume) if daily.volume else 0.0
+            to_today = float(daily.turnover) if daily.turnover else 0.0
+            effective_cap = round(vol_today * 100.0 / to_today * close_f / 1e8, 2) if vol_today > 0 and to_today > 0 else None
+            # 市值字段使用与 SQL 基础池一致的 amount/turnover 估算口径（不受 close 复权锚点影响）
+            amt_today = float(daily.amount) if daily.amount else 0.0
+            if amt_today > 0 and to_today > 0:
+                effective_cap = round(amt_today / to_today * 100.0 / 1e8, 2)
+
+            all_data.append({
                 "id": daily.id,
                 "trade_date": str(daily.trade_date),
                 "symbol": daily.symbol,
@@ -622,7 +598,7 @@ class StockBasicCRUD:
                 "industry": industry or "",
                 "market": market or "",
                 "area": area or "",
-                "float_market_cap": effective_float_market_cap,
+                "float_market_cap": effective_cap,
                 "open": daily.open,
                 "high": daily.high,
                 "low": daily.low,
@@ -640,142 +616,53 @@ class StockBasicCRUD:
                 "ma60": ma60,
                 "vol_ma5": vol_ma5,
                 "vol_ma10": vol_ma10,
-                "amount_ma5": amount_ma5,
-                "amount_ma10": amount_ma10,
-                "turnover_ma5": turnover_ma5,
-                "turnover_ma10": turnover_ma10,
+                "amount_ma5": amt_ma5,
+                "amount_ma10": amt_ma10,
+                "turnover_ma5": trn_ma5,
+                "turnover_ma10": trn_ma10,
                 "chg_5d": chg_5d,
                 "chg_10d": chg_10d,
-                "adx": adx,
+                "adx": None,
                 "net_profit": net_profit,
                 "net_profit_yoy": net_profit_yoy,
+                "total_revenue": total_revenue,
                 "roe": roe,
                 "is_holding": daily.symbol in holding_symbols,
-            }
+            })
 
-        def _apply_sql_sort(q, sort_field: str, sort_order: str):
-            """在 SQL 层应用排序"""
-            field_map = {
-                "symbol": models.StockDaily.symbol,
-                "stock_name": models.StockBasic.name,
-                "name": models.StockBasic.name,
-                "open": models.StockDaily.open,
-                "high": models.StockDaily.high,
-                "low": models.StockDaily.low,
-                "close": models.StockDaily.close,
-                "volume": models.StockDaily.volume,
-                "amount": models.StockDaily.amount,
-                "amplitude": models.StockDaily.amplitude,
-                "pct_chg": models.StockDaily.pct_chg,
-                "pctChg": models.StockDaily.pct_chg,
-                "price_change": models.StockDaily.price_change,
-                "priceChange": models.StockDaily.price_change,
-                "turnover": models.StockDaily.turnover,
-                "ma5": models.StockDailyIndicator.ma5,
-                "ma10": models.StockDailyIndicator.ma10,
-                "ma20": models.StockDailyIndicator.ma20,
-                "ma30": models.StockDailyIndicator.ma30,
-                "ma60": models.StockDailyIndicator.ma60,
-                "vol_ma5": models.StockDailyIndicator.vol_ma5,
-                "volMa5": models.StockDailyIndicator.vol_ma5,
-                "vol_ma10": models.StockDailyIndicator.vol_ma10,
-                "volMa10": models.StockDailyIndicator.vol_ma10,
-                "turnover_ma5": models.StockDailyIndicator.turnover_ma5,
-                "turnoverMa5": models.StockDailyIndicator.turnover_ma5,
-                "turnover_ma10": models.StockDailyIndicator.turnover_ma10,
-                "turnoverMa10": models.StockDailyIndicator.turnover_ma10,
-                "float_market_cap": models.StockBasic.float_market_cap,
-            }
-            order_column = field_map.get(sort_field, models.StockDaily.symbol)
-            if sort_order == "desc":
-                return q.order_by(order_column.desc())
-            return q.order_by(order_column.asc())
+        # 分层/启动日字段保留展示；三维评分对【全部入池股票】统一计算截面百分位
+        mainwave_scorer.batch_calculate_mainwave_layers(db, all_data, trade_date)
+        mainwave_scorer.batch_calculate_scores(db, all_data, trade_date)
 
-        # 按评分排序时必须先算完所有分数；其他字段可在 SQL 层直接分页，只评分当前页
-        sort_field = query.sort_field or "symbol"
-        score_sort_fields = {"score", "trend_score", "strength_score", "momentum_score"}
-
-        if sort_field not in score_sort_fields:
-            # 1. 构建选股查询并 SQL 层排序/分页
-            picker_q = _apply_picker_filters(_apply_text_filters(_build_base_query()))
-            picker_q = _apply_sql_sort(picker_q, sort_field, query.sort_order or "asc")
-            total = picker_q.count()
-
-            page_results = (
-                picker_q
-                .offset((query.page_num - 1) * query.page_size)
-                .limit(query.page_size)
-                .all()
-            )
-
-            # 2. 补充当前持仓股（仅第一页，避免与分页结果冲突）
-            page_symbols = {row[0].symbol for row in page_results}
-            missing_symbols = holding_symbols - page_symbols
-            holding_results = []
-            if missing_symbols and query.page_num == 1:
-                remaining = query.page_size - len(page_results)
-                if remaining > 0:
-                    holding_q = _apply_text_filters(_build_base_query())
-                    holding_q = holding_q.filter(models.StockDaily.symbol.in_(list(missing_symbols)))
-                    holding_results = holding_q.limit(remaining).all()
-
-            all_results = page_results + holding_results
-            all_data = [_build_item(row) for row in all_results]
-
-            # 流通市值过滤（仅对持仓补充项生效，选股条件已在 SQL 层处理）
-            if query.float_market_cap_min is not None:
-                all_data = [
-                    item for item in all_data
-                    if item.get("float_market_cap") is not None
-                    and item["float_market_cap"] >= query.float_market_cap_min
-                ]
-
-            # 3. 只计算当前页评分
-            records_by_symbol = mainwave_scorer.batch_calculate_mainwave_layers(db, all_data, trade_date)
-            mainwave_scorer.batch_calculate_scores(db, all_data, trade_date, records_by_symbol)
-
-            return all_data, total, trade_date
-
-        # 按评分排序：回退到全量计算（仍保留结果正确性）
-        picker_q = _apply_picker_filters(_apply_text_filters(_build_base_query()))
-        picker_results = picker_q.all()
-        picker_symbols = {row[0].symbol for row in picker_results}
-
-        missing_symbols = holding_symbols - picker_symbols
-        holding_results = []
-        if missing_symbols:
-            holding_q = _apply_text_filters(_build_base_query())
-            holding_q = holding_q.filter(models.StockDaily.symbol.in_(list(missing_symbols)))
-            holding_results = holding_q.all()
-
-        all_results = picker_results + holding_results
-        all_data = [_build_item(row) for row in all_results]
-
-        if query.float_market_cap_min is not None:
-            all_data = [
-                item for item in all_data
-                if item.get("float_market_cap") is not None
-                and item["float_market_cap"] >= query.float_market_cap_min
-            ]
-
-        records_by_symbol = mainwave_scorer.batch_calculate_mainwave_layers(db, all_data, trade_date)
-        mainwave_scorer.batch_calculate_scores(db, all_data, trade_date, records_by_symbol)
-
-        sort_key_map = {
+        sort_field = query.sort_field or "score"
+        sort_order = query.sort_order or "desc"
+        score_sort_map = {
             "score": lambda x: x.get("score", {}).get("total", 0),
             "trend_score": lambda x: x.get("score", {}).get("trend_score", 0),
             "strength_score": lambda x: x.get("score", {}).get("strength_score", 0),
             "momentum_score": lambda x: x.get("score", {}).get("momentum_score", 0),
         }
-        sort_key = sort_key_map[sort_field]
-        reverse = query.sort_order == "desc"
-        all_data.sort(key=sort_key, reverse=reverse)
+        col_field_map = {
+            "symbol": lambda x: x.get("symbol") or "",
+            "stock_name": lambda x: x.get("stock_name") or "",
+            "name": lambda x: x.get("name") or "",
+            "close": lambda x: float(x.get("close") or 0),
+            "pct_chg": lambda x: float(x.get("pct_chg") or 0),
+            "turnover": lambda x: float(x.get("turnover") or 0),
+            "float_market_cap": lambda x: float(x.get("float_market_cap") or 0),
+            "amount": lambda x: float(x.get("amount") or 0),
+            "volume": lambda x: float(x.get("volume") or 0),
+            "ma5": lambda x: float(x.get("ma5") or 0),
+            "ma10": lambda x: float(x.get("ma10") or 0),
+            "ma20": lambda x: float(x.get("ma20") or 0),
+        }
+        key_fn = score_sort_map.get(sort_field) or col_field_map.get(sort_field, score_sort_map["score"])
+        all_data.sort(key=key_fn, reverse=(sort_order == "desc"))
 
         total = len(all_data)
         start = (query.page_num - 1) * query.page_size
         end = start + query.page_size
         data_list = all_data[start:end]
-
         return data_list, total, trade_date
 
     def get_short_term_base_pool_summary(
