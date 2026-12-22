@@ -53,6 +53,25 @@ cd "$DEST/seele-backend"
 echo "依赖 OK"
 
 echo "===== [6/7] Nginx 合并流式接口配置 ====="
+test -f "$DEST/deploy/private-path.txt" || { echo "ERROR: 缺少私有网址配置"; exit 1; }
+cd "$DEST/seele-backend"
+.venv/bin/python - <<'PYEOF'
+import os
+import subprocess
+from app.config import get_settings
+
+password = get_settings().admin_password
+if not password:
+    raise SystemExit('ERROR: ADMIN_PASSWORD 未配置')
+hashed = subprocess.run(
+    ['openssl', 'passwd', '-apr1', '-stdin'],
+    input=password + '\n', text=True, capture_output=True, check=True,
+).stdout.strip()
+path = '/www/seele/.studio-htpasswd'
+with open(path, 'w', encoding='utf-8') as f:
+    f.write('admin:' + hashed + '\n')
+os.chmod(path, 0o644)
+PYEOF
 cat > "$DEST/deploy/nginx-stream-location.conf" <<'NGINX'
     location /api/agent/chat/stream {
         proxy_pass http://127.0.0.1:9000;
@@ -69,20 +88,39 @@ cat > "$DEST/deploy/nginx-stream-location.conf" <<'NGINX'
 NGINX
 python3 - <<'PYEOF'
 import shutil
+import re
 path = "/etc/nginx/conf.d/seele.conf"
 block = open("/www/seele/deploy/nginx-stream-location.conf", encoding="utf-8").read().strip() + "\n"
 content = open(path, encoding="utf-8").read()
+private_path = open('/www/seele/deploy/private-path.txt', encoding='utf-8').read().strip()
+if not re.fullmatch(r'/s/[a-f0-9]{32}/', private_path):
+    raise SystemExit('ERROR: 私有网址格式无效')
+private_block = f'''location ^~ {private_path} {{
+        auth_basic "Private";
+        auth_basic_user_file /www/seele/.studio-htpasswd;
+        try_files $uri $uri/ {private_path}index.html;
+        add_header Cache-Control "private, no-store";
+    }}'''
+original = content
+content, removed = re.subn(
+    r'(?m)^[ \t]*location \^~ /s/[a-f0-9]{32}/ \{[^}]*\}\n?', '', content)
+content, count = re.subn(r'(?m)^(\s*)location / \{',
+    lambda match: match.group(1) + private_block + '\n' + match.group(1) + 'location / {', content)
+if count == 0:
+    raise SystemExit('ERROR: Nginx 配置中没有 location /，请手动检查')
+print(f'已更新私有页面鉴权配置到 {count} 个 server block（清理旧块 {removed} 个）')
 if "/api/agent/chat/stream" in content:
     print("OK: stream location 已存在，跳过")
 else:
-    shutil.copy2(path, path + ".bak.pre-v3")
     marker = "location /api {"
     if marker in content:
         content = content.replace(marker, block + "\n" + marker, 1)
     else:
         content = content.rstrip() + "\n\n" + block
+    print("已插入 stream location")
+if content != original:
+    shutil.copy2(path, path + '.bak.pre-private')
     open(path, "w", encoding="utf-8").write(content)
-    print("已插入 stream location，原配置备份: " + path + ".bak.pre-v3")
 PYEOF
 nginx -t && systemctl reload nginx
 echo "Nginx OK"

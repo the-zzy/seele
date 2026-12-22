@@ -69,8 +69,19 @@ def main() -> int:
             version = f.read().strip()
 
     dist = os.path.join(REPO_ROOT, "seele-frontend", "dist")
+    private_dist = os.path.join(REPO_ROOT, "seele-frontend", "private-dist")
+    private_path_file = os.path.join(REPO_ROOT, "deploy", "private-path.txt")
     if not os.path.isdir(dist):
         parser.error(f"前端产物不存在: {dist}，请先执行 npm run build")
+    if not os.path.isdir(private_dist):
+        parser.error(f"私有前端产物不存在: {private_dist}，请先执行 npm run build")
+    if not os.path.isfile(private_path_file):
+        parser.error("私有网址配置不存在，请先执行 npm run build")
+    with open(private_path_file, encoding="utf-8") as f:
+        private_path = f.read().strip()
+    import re
+    if not re.fullmatch(r"/s/[a-f0-9]{32}/", private_path):
+        parser.error("私有网址配置格式无效")
 
     os.makedirs(args.out, exist_ok=True)
     ts = time.strftime("%Y%m%d_%H%M%S")
@@ -81,6 +92,8 @@ def main() -> int:
         _add_tree(tf, os.path.join(REPO_ROOT, "seele-backend"), "seele-backend", _exclude_backend)
         _add_tree(tf, os.path.join(REPO_ROOT, "db-ops"), "db-ops", _exclude_dbops)
         _add_tree(tf, dist, "frontend-dist", lambda rel: False)
+        _add_tree(tf, private_dist, f"frontend-dist{private_path.rstrip('/')}", lambda rel: False)
+        tf.add(private_path_file, arcname="deploy/private-path.txt")
         tf.add(os.path.join(REPO_ROOT, "deploy", "seele-backend.service"), arcname="deploy/seele-backend.service")
         tf.add(os.path.join(REPO_ROOT, "deploy", "remote-deploy.sh"), arcname="deploy/remote-deploy.sh")
 
