@@ -363,9 +363,9 @@ async function refreshAll () {
 
 async function onSyncPositions () {
   try {
-    await portfolioApi.syncPositions()
+    const result = await portfolioApi.syncPositions()
     await refreshAll()
-    toast.success('持仓同步成功')
+    if (!showDailyWarning(result)) toast.success('持仓同步成功')
   } catch (e) {
     toast.error('同步失败: ' + (e.message || '未知错误'))
   }
@@ -428,17 +428,26 @@ async function onUpdateConfig () {
 
 async function onSubmitTrade (data) {
   try {
+    let result
     if (data.id != null) {
-      await portfolioApi.updateTrade(data.id, data)
+      result = await portfolioApi.updateTrade(data.id, data)
     } else {
-      await portfolioApi.createTrade(data)
+      result = await portfolioApi.createTrade(data)
     }
     modalVisible.value = false
     editingTrade.value = null
     await refreshAll()
+    showDailyWarning(result)
   } catch (e) {
     handlePortfolioError(e, data.id != null ? '更新失败: ' : '录入失败: ')
   }
+}
+
+function showDailyWarning (result) {
+  if (!result?.daily_data_warning?.length) return false
+  missingDailyList.value = result.daily_data_warning
+  missingDailyModalVisible.value = true
+  return true
 }
 
 function handlePortfolioError (e, defaultMsg) {
@@ -453,9 +462,10 @@ function handlePortfolioError (e, defaultMsg) {
 
 async function onSubmitDayTrade (data) {
   try {
-    await portfolioApi.createDayTrade(data)
+    const result = await portfolioApi.createDayTrade(data)
     dayTradeModalVisible.value = false
     await refreshAll()
+    showDailyWarning(result)
   } catch (e) {
     handlePortfolioError(e, '做T录入失败: ')
   }
@@ -463,8 +473,9 @@ async function onSubmitDayTrade (data) {
 
 async function onDeleteTrade (id) {
   try {
-    await portfolioApi.deleteTrade(id)
+    const result = await portfolioApi.deleteTrade(id)
     await refreshAll()
+    showDailyWarning(result)
   } catch (e) {
     handlePortfolioError(e, '删除失败: ')
   }
@@ -713,11 +724,11 @@ onMounted(() => {
     <div v-if="missingDailyModalVisible" class="modal-overlay" @click.self="missingDailyModalVisible = false">
       <div class="modal-panel missing-daily-panel">
         <div class="modal-header">
-          <h3 class="modal-title">持仓数据缺失日线收盘价</h3>
+          <h3 class="modal-title">每日资产数据待补齐</h3>
           <button class="modal-close" @click="missingDailyModalVisible = false">&times;</button>
         </div>
         <div class="modal-body">
-          <p class="modal-desc">以下股票在对应交易日缺少日线数据，无法计算持仓市值。请先同步日线数据后再录入交易。</p>
+          <p class="modal-desc">交易和当前持仓已保存。以下日期缺少收盘价，每日资产曲线暂未更新。同步日线数据后点击“重建每日资产”。</p>
           <div class="missing-daily-list">
             <div v-for="item in missingDailyList" :key="item" class="missing-daily-item">{{ item }}</div>
           </div>

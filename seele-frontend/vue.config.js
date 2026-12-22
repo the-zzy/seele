@@ -9,7 +9,17 @@ const appVersion = fs.existsSync(versionPath)
 
 process.env.VUE_APP_VERSION = appVersion
 
+const isPublicSite = process.env.VUE_APP_SITE_MODE === 'public'
+const isDevServer = process.env.NODE_ENV !== 'production'
+
 module.exports = defineConfig({
+  publicPath: isPublicSite || isDevServer ? '/' : process.env.VUE_APP_PRIVATE_PATH,
+  pages: {
+    index: {
+      entry: isPublicSite ? 'src/public-main.js' : 'src/main.js',
+      title: isPublicSite ? 'Seele · 影像记录' : 'Seele'
+    }
+  },
   filenameHashing: true,
   transpileDependencies: true,
   configureWebpack: {

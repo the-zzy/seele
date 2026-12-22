@@ -35,17 +35,47 @@
             <span class="drawer-num">{{ item.groupNumber }}</span>
             <span class="group-title">{{ item.name }}</span>
           </div>
-          <router-link
-            v-for="child in item.children"
-            :key="child.path"
-            :to="child.path"
-            class="drawer-link child-link"
-            :class="{ active: route.path === child.path }"
-            @click="close"
-          >
-            <span class="drawer-num">{{ child.number }}</span>
-            <span class="link-title">{{ child.name }}</span>
-          </router-link>
+          <template v-if="item.sections">
+            <div v-for="section in item.sections" :key="section.name" class="drawer-section">
+              <router-link
+                v-if="section.direct"
+                :to="section.children[0].path"
+                class="drawer-link child-link"
+                :class="{ active: route.path === section.children[0].path }"
+                @click="close"
+              >
+                <span class="drawer-num">{{ section.children[0].number }}</span>
+                <span class="link-title">{{ section.name }}</span>
+              </router-link>
+              <template v-else>
+                <div class="drawer-section-title">{{ section.name }}</div>
+                <router-link
+                  v-for="child in section.children"
+                  :key="child.path"
+                  :to="child.path"
+                  class="drawer-link child-link"
+                  :class="{ active: route.path === child.path }"
+                  @click="close"
+                >
+                  <span class="drawer-num">{{ child.number }}</span>
+                  <span class="link-title">{{ child.name }}</span>
+                </router-link>
+              </template>
+            </div>
+          </template>
+          <template v-else>
+            <router-link
+              v-for="child in item.children"
+              :key="child.path"
+              :to="child.path"
+              class="drawer-link child-link"
+              :class="{ active: route.path === child.path }"
+              @click="close"
+            >
+              <span class="drawer-num">{{ child.number }}</span>
+              <span class="link-title">{{ child.name }}</span>
+            </router-link>
+          </template>
         </div>
       </template>
     </div>
@@ -134,6 +164,19 @@ function close () {
   &:last-child {
     margin-bottom: 0;
   }
+}
+
+.drawer-section + .drawer-section {
+  margin-top: 8px;
+}
+
+.drawer-section-title {
+  padding: 8px var(--page-pad-x) 3px;
+  margin-left: 14px;
+  color: var(--text-faint);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .group-head {

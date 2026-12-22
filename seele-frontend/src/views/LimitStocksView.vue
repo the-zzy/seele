@@ -275,6 +275,7 @@ onMounted(async () => {
       <span class="result-item" :class="isUp ? 'up' : 'down'">{{ countTotal }} {{ isUp ? '涨停' : '跌停' }}</span>
       <span class="result-sep">·</span>
       <span class="result-item">{{ total }} 合计</span>
+      <router-link v-if="isUp && queryDate" class="strategy-link" :to="{ name: 'leading-stocks', query: { trade_date: queryDate } }">用当日涨停股制定次日开盘计划 →</router-link>
       <span v-if="data?.prev_trade_date" class="result-sub">前收日 {{ data.prev_trade_date }}</span>
     </div>
 
@@ -588,6 +589,13 @@ onMounted(async () => {
     color: var(--text-faint);
     font-size: 11px;
   }
+}
+
+.strategy-link {
+  color: var(--accent);
+  font-size: 11px;
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
 }
 
 /* 横线滑块 Tab（参考 8.3） */

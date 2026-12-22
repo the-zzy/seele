@@ -156,6 +156,10 @@ const paddedList = useFixedRows(sortedList)
               <span class="field-label">持仓股数</span>
               <span class="field-value">{{ item.quantity != null ? item.quantity.toLocaleString() : '-' }}</span>
             </div>
+            <div class="card-field wide">
+              <span class="field-label">一级 / 二级 / 三级板块</span>
+              <span class="field-value">{{ item.sector_levels?.map(b => `${b.level}级 ${b.name} ${b.change_pct == null ? '' : `${b.change_pct > 0 ? '+' : ''}${b.change_pct.toFixed(2)}%`}`).join(' · ') || '—' }}</span>
+            </div>
             <div class="card-field">
               <span class="field-label">平均成本</span>
               <span class="field-value">{{ fmt(item.avg_cost) }}</span>
@@ -230,6 +234,7 @@ const paddedList = useFixedRows(sortedList)
           <tr>
             <th class="sortable" @click="onSort('symbol')"><span class="th-label">股票代码</span><span class="sort-icon">{{ getSortIcon('symbol') }}</span></th>
             <th class="sortable" @click="onSort('name')"><span class="th-label">股票名称</span><span class="sort-icon">{{ getSortIcon('name') }}</span></th>
+            <th>一级 / 二级 / 三级板块</th>
             <th class="sortable num" @click="onSort('quantity')"><span class="th-label">持仓股数</span><span class="sort-icon">{{ getSortIcon('quantity') }}</span></th>
             <th class="sortable num" @click="onSort('avg_cost')"><span class="th-label">平均成本</span><span class="sort-icon">{{ getSortIcon('avg_cost') }}</span></th>
             <th class="sortable num" @click="onSort('current_price')"><span class="th-label">最新价</span><span class="sort-icon">{{ getSortIcon('current_price') }}</span></th>
@@ -255,6 +260,10 @@ const paddedList = useFixedRows(sortedList)
                 <span v-if="alertText(item)" class="alert-badge">{{ alertText(item) }}</span>
               </td>
               <td>{{ item.name }}</td>
+              <td class="sector-cell">
+                <span v-for="b in item.sector_levels" :key="b.level" :title="b.quoted_at || ''"><router-link :to="{ name: 'board-detail', params: { code: b.code } }">{{ b.level }}级 {{ b.name }}</router-link> <b :class="pnlClass(b.change_pct)">{{ b.change_pct == null ? '—' : `${b.change_pct > 0 ? '+' : ''}${b.change_pct.toFixed(2)}%` }}</b><br></span>
+                <span v-if="!item.sector_levels?.length">—</span>
+              </td>
               <td class="num">{{ item.quantity != null ? item.quantity.toLocaleString() : '-' }}</td>
               <td class="num">{{ fmt(item.avg_cost) }}</td>
               <td class="num">{{ fmt(item.current_price) }}</td>
@@ -281,11 +290,11 @@ const paddedList = useFixedRows(sortedList)
               </td>
             </template>
             <template v-else>
-              <td v-for="col in ['symbol','name','quantity','avg_cost','current_price','market_value','pnl','pnl_pct','days','group','remark','act']" :key="col">&nbsp;</td>
+              <td v-for="col in ['symbol','name','sector','quantity','avg_cost','current_price','market_value','pnl','pnl_pct','days','group','remark','act']" :key="col">&nbsp;</td>
             </template>
           </tr>
           <tr v-if="editingSymbol" class="edit-row">
-            <td colspan="12">
+            <td colspan="13">
               <div class="edit-form">
                 <div class="edit-field">
                   <label>止损价</label>
@@ -363,7 +372,7 @@ const paddedList = useFixedRows(sortedList)
 }
 
 .stock-table {
-  min-width: 960px;
+  min-width: 1180px;
 
   th.sortable {
     cursor: pointer;
@@ -383,6 +392,7 @@ const paddedList = useFixedRows(sortedList)
     color: var(--text-muted);
   }
 }
+.sector-cell { min-width: 170px; white-space: nowrap; font-size: 11px; line-height: 1.7; }
 
 .num {
   text-align: right;

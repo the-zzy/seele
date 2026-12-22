@@ -35,7 +35,7 @@ const latestQuote = computed(() => {
 })
 
 function categoryLabel (category) {
-  const map = { industry: '行业板块', concept: '概念板块', etf: 'ETF' }
+  const map = { industry: '同花顺行业', industry_l1: '一级行业', industry_l2: '二级行业', industry_l3: '三级行业', concept: '概念板块', concept_ths: '同花顺概念', etf: 'ETF' }
   return map[category] || category
 }
 
@@ -303,8 +303,16 @@ async function loadDaily () {
   if (!code) return
   dailyLoading.value = true
   try {
-    const res = await boardApi.getDaily({ code, page_num: 1, page_size: 1000 })
-    const list = res?.list || []
+    const list = []
+    let page = 1
+    let total = 0
+    do {
+      const res = await boardApi.getDaily({ code, page_num: page, page_size: 500 })
+      if (!res?.list?.length) break
+      list.push(...(res?.list || []))
+      total = res?.total || 0
+      page += 1
+    } while (list.length < total)
     allDaily.value = list.sort((a, b) => a.trade_date.localeCompare(b.trade_date))
     if (allDaily.value.length > 0) {
       initChart(allDaily.value)

@@ -20,7 +20,7 @@ const columns = [
   { key: 'symbol', label: '股票代码', align: 'left' },
   { key: 'name', label: '股票名称', align: 'left' },
   { key: 'industry', label: '所属行业', align: 'left' },
-  { key: 'boards', label: '所属板块', align: 'left' },
+  { key: 'sectorLevels', label: '一级 / 二级 / 三级板块', align: 'left' },
   { key: 'area', label: '所在地区', align: 'left' },
   { key: 'market', label: '市场板块', align: 'center' },
   { key: 'listDate', label: '上市日期', align: 'center' },
@@ -117,19 +117,10 @@ function onRowClick (item) {
             <div class="card-field wide">
               <span class="field-label">板块</span>
               <span class="field-value">
-                <span v-if="item.boards" class="board-tags">
-                  <span
-                    v-for="b in item.boards.boards || []"
-                    :key="b.code"
-                    class="board-tag"
-                  >{{ b.name }}</span>
-                  <span
-                    v-if="item.boards.industry_board"
-                    class="board-tag industry"
-                  >{{ item.boards.industry_board.name }}</span>
-                  <span v-if="!(item.boards.boards?.length) && !item.boards.industry_board">—</span>
-                </span>
-                <span v-else>—</span>
+                <router-link v-for="b in item.sectorLevels" :key="b.level" :to="{ name: 'board-detail', params: { code: b.code } }" class="board-tag" :title="b.quoted_at || ''" @click.stop>
+                  {{ b.level }}级 {{ b.name }} <b :class="getYoyClass(b.change_pct)">{{ formatPercent(b.change_pct) }}</b>
+                </router-link>
+                <span v-if="!item.sectorLevels?.length">—</span>
               </span>
             </div>
           </div>
@@ -178,19 +169,12 @@ function onRowClick (item) {
             <td class="name">{{ item.name }}</td>
             <td class="td-left">{{ item.industry || '—' }}</td>
             <td class="td-left">
-              <div v-if="item.boards" class="board-tags">
-                <span
-                  v-for="b in item.boards.boards || []"
-                  :key="b.code"
-                  class="board-tag"
-                >{{ b.name }}</span>
-                <span
-                  v-if="item.boards.industry_board"
-                  class="board-tag industry"
-                >{{ item.boards.industry_board.name }}</span>
-                <span v-if="!(item.boards.boards?.length) && !item.boards.industry_board">—</span>
+              <div class="board-tags">
+                <router-link v-for="b in item.sectorLevels" :key="b.level" :to="{ name: 'board-detail', params: { code: b.code } }" class="board-tag" :title="b.quoted_at || ''" @click.stop>
+                  {{ b.level }}级 {{ b.name }} <b :class="getYoyClass(b.change_pct)">{{ formatPercent(b.change_pct) }}</b>
+                </router-link>
+                <span v-if="!item.sectorLevels?.length">—</span>
               </div>
-              <span v-else>—</span>
             </td>
             <td class="td-left">{{ item.area || '—' }}</td>
             <td class="td-center">{{ item.market || '—' }}</td>

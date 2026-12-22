@@ -7,6 +7,7 @@ import StockKLineView from '../views/StockKLineView.vue'
 import TrendChannelView from '../views/TrendChannelView.vue'
 import ChgDistributionView from '../views/ChgDistributionView.vue'
 import LimitStocksView from '../views/LimitStocksView.vue'
+import LeadingStocksView from '../views/LeadingStocksView.vue'
 import PortfolioView from '../views/PortfolioView.vue'
 import BacktestView from '../views/BacktestView.vue'
 import KLineTrainView from '../views/KLineTrainView.vue'
@@ -161,6 +162,23 @@ const routes = [
         section: '市场情绪',
         description: '按交易日查看全市场跌停个股，识别恐慌与情绪最弱方向。',
         meta: '跌停'
+      }
+    }
+  },
+  {
+    path: '/leading-stocks',
+    name: 'leading-stocks',
+    component: LeadingStocksView,
+    meta: {
+      title: '龙头股',
+      nav: true,
+      navOrder: 33,
+      group: '市场情绪',
+      hero: {
+        number: '3.4',
+        section: '市场情绪',
+        description: '按交易日观察涨停股中的高度龙头：先比板数，再比窗口天数与成交额。',
+        meta: '高度榜'
       }
     }
   },
@@ -463,12 +481,12 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(process.env.BASE_URL),
   routes
 })
 
 router.beforeEach((to, from, next) => {
-  const inWorkspace = getItem('workspace') === '1'
+  const inWorkspace = process.env.VUE_APP_SITE_MODE === 'private' || getItem('workspace') === '1'
   if (!inWorkspace && to.path !== '/') {
     next('/')
     return
@@ -477,7 +495,7 @@ router.beforeEach((to, from, next) => {
 })
 
 router.afterEach((to) => {
-  const title = to.meta?.title || 'Seele'
+  const title = to.path === '/' ? '影像记录' : (to.meta?.title || 'Seele')
   document.title = `${title} · Seele`
 })
 

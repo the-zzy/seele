@@ -79,6 +79,15 @@ export const stockDailyApi = {
     })
   },
 
+  /** 指定涨停统计信号日的下一交易日开盘模拟计划。 */
+  getLeaderOpenPlan (signalDate, query = {}) {
+    return request({
+      url: '/market/sentiment/leader-open',
+      method: 'get',
+      params: { signal_date: signalDate, ...query }
+    })
+  },
+
   /**
    * 批量获取指定日期收盘价
    * @param {string} symbols - 股票代码，逗号分隔
@@ -372,6 +381,12 @@ export const tradeCalendarApi = {
  * 板块/ETF API
  */
 export const boardApi = {
+  getCounts () {
+    return request({ url: '/board/counts', method: 'get' })
+  },
+  syncMarketBoards () {
+    return request({ url: '/sync/market-boards', method: 'post' })
+  },
   getList (params = {}) {
     return request({
       url: '/board/list',
@@ -408,6 +423,12 @@ export const boardApi = {
  * 股票基础信息 API
  */
 export const stockBasicApi = {
+  syncSectorLevels () {
+    return request({ url: '/sync/sector-levels', method: 'post' })
+  },
+  syncSectorHistory () {
+    return request({ url: '/sync/sector-history', method: 'post' })
+  },
   pageQuery (params = {}) {
     return request({
       url: '/stock/basic/page',

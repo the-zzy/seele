@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, watch, ref } from 'vue'
-import { stockBasicApi } from '@/api/stock'
+import { portfolioApi } from '@/api/portfolio'
 import { toast } from '@/composables/useToast'
 
 const props = defineProps({
@@ -39,6 +39,7 @@ const searchKeyword = ref('')
 const searchResults = ref([])
 const searchLoading = ref(false)
 let searchTimer = null
+let searchRequestId = 0
 
 watch(() => props.visible, (val) => {
   if (val) {
@@ -62,7 +63,8 @@ watch(() => props.visible, (val) => {
       // 新增模式：清空表单
       form.symbol = ''
       form.name = ''
-      form.trade_date = new Date().toISOString().slice(0, 10)
+      const today = new Date()
+      form.trade_date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
       form.price = ''
       form.quantity = ''
       form.stampTax = ''
@@ -91,23 +93,12 @@ function closeDropdown () {
   searchKeyword.value = ''
   searchResults.value = []
   if (searchTimer) clearTimeout(searchTimer)
+  searchRequestId++
+  searchLoading.value = false
 }
 
 async function loadDefaultList () {
-  searchLoading.value = true
-  try {
-    const res = await stockBasicApi.pageQuery({
-      page_num: 1,
-      page_size: 50,
-      sort_field: 'symbol',
-      sort_order: 'asc'
-    })
-    searchResults.value = res?.list || []
-  } catch (e) {
-    searchResults.value = []
-  } finally {
-    searchLoading.value = false
-  }
+  await doSearch('')
 }
 
 function onSearchInput () {
@@ -126,25 +117,20 @@ function onSearchInput () {
     return
   }
   if (searchTimer) clearTimeout(searchTimer)
+  searchRequestId++
   searchTimer = setTimeout(() => doSearch(kw), 300)
 }
 
 async function doSearch (kw) {
+  const requestId = ++searchRequestId
   searchLoading.value = true
   try {
-    const res = await stockBasicApi.pageQuery({
-      page_num: 1,
-      page_size: 50,
-      symbol: kw,
-      name: kw,
-      sort_field: 'symbol',
-      sort_order: 'asc'
-    })
-    searchResults.value = res?.list || []
+    const res = await portfolioApi.searchStocks(kw)
+    if (requestId === searchRequestId) searchResults.value = res || []
   } catch (e) {
-    searchResults.value = []
+    if (requestId === searchRequestId) searchResults.value = []
   } finally {
-    searchLoading.value = false
+    if (requestId === searchRequestId) searchLoading.value = false
   }
 }
 

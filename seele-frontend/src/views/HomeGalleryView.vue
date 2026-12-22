@@ -1,14 +1,17 @@
 <template>
   <div class="home-gallery">
     <div class="home-topbar">
-      <div class="home-brand">Seele</div>
-      <div class="home-actions">
+      <div class="home-brand-block">
+        <div class="home-brand">Seele</div>
+        <div class="home-tagline">收集所见，留住片刻。</div>
+      </div>
+      <div v-if="showManagement" class="home-actions">
         <button v-if="!loggedIn" class="home-btn primary" @click="$emit('open-auth')">
-          登录
+          管理入口
         </button>
         <template v-else>
           <button class="home-btn primary" @click="$emit('enter-workspace')">
-            进入选股工作台
+            进入我的空间
           </button>
           <button class="home-btn ghost" @click="$emit('logout')">
             退出
@@ -18,7 +21,7 @@
     </div>
 
     <div v-if="loading" class="home-state">加载中…</div>
-    <div v-else-if="images.length === 0" class="home-state">暂无图片</div>
+    <div v-else-if="images.length === 0" class="home-state">影像还在整理中</div>
     <div v-else class="home-masonry">
       <div
         v-for="img in images"
@@ -26,7 +29,7 @@
         class="home-item"
         @click="openPreview(img)"
       >
-        <img :src="img.url_path + '?imageView2/2/w/600'" :alt="img.original_name" loading="lazy">
+        <img :src="img.url_path + '?imageView2/2/w/600'" alt="影像" loading="lazy">
       </div>
     </div>
 
@@ -51,7 +54,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { galleryApi } from '@/api/gallery'
 
 defineProps({
-  loggedIn: { type: Boolean, default: false }
+  loggedIn: { type: Boolean, default: false },
+  showManagement: { type: Boolean, default: true }
 })
 
 defineEmits(['open-auth', 'enter-workspace', 'logout'])
@@ -67,7 +71,7 @@ const previewIndex = computed(() => {
 
 async function loadImages () {
   try {
-    images.value = await galleryApi.getList()
+    images.value = await galleryApi.getPublicList()
   } catch (err) {
     console.error('加载图库失败:', err)
   } finally {
@@ -144,6 +148,14 @@ onUnmounted(() => {
   color: #fff;
   text-shadow: 0 1px 4px rgba(0,0,0,0.5);
   letter-spacing: -0.01em;
+}
+
+.home-tagline {
+  margin-top: 3px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
 .home-actions {
