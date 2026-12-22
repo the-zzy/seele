@@ -1,11 +1,11 @@
 <template>
   <div class="mobile-card-list">
-    <div v-if="loading" class="state loading">加载中…</div>
+    <div v-if="loading && list.length === 0" class="state loading">加载中…</div>
     <div v-else-if="list.length === 0" class="state empty">{{ emptyText }}</div>
-    <div v-else class="card-list">
+    <div v-else class="card-list" :class="{ 'is-loading': loading }">
       <div
-        v-for="item in list"
-        :key="keyExtractor(item)"
+        v-for="(item, index) in list"
+        :key="keyExtractor(item, index)"
         class="mobile-card"
         @click="onClick(item)"
       >
@@ -25,8 +25,8 @@ const props = defineProps({
 
 const emit = defineEmits(['click-item'])
 
-function keyExtractor (item) {
-  return item[props.keyField] ?? item.symbol ?? item.code ?? JSON.stringify(item)
+function keyExtractor (item, index) {
+  return item[props.keyField] ?? item.symbol ?? item.code ?? index
 }
 
 function onClick (item) {
@@ -36,8 +36,8 @@ function onClick (item) {
 
 <style scoped lang="scss">
 .mobile-card-list {
-  height: 100%;
-  overflow-y: auto;
+  height: auto;
+  overflow-y: visible;
 }
 
 .card-list {
@@ -45,6 +45,10 @@ function onClick (item) {
   flex-direction: column;
   gap: 10px;
   padding: 10px 0;
+
+  &.is-loading {
+    opacity: 0.6;
+  }
 }
 
 .mobile-card {

@@ -1,10 +1,11 @@
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from '@/composables/useToast'
 import { stockDailyApi, tradeCalendarApi } from '@/api/stock'
 import PageHero from '@/components/common/PageHero.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
+import MobileCardList from '@/components/common/MobileCardList.vue'
 import { useViewport } from '@/composables/useViewport'
 import { useFixedRows } from '@/composables/useFixedRows'
 import { formatAmount, formatTurnover } from '@/utils/formatters'
@@ -146,7 +147,22 @@ function updateIndicator () {
 watch(activeGroup, () => {
   nextTick(updateIndicator)
 })
-onMounted(() => nextTick(updateIndicator))
+watch(() => groups.map(g => grouped.value[g.key]?.length), () => {
+  nextTick(updateIndicator)
+})
+watch(() => route.path, () => {
+  pageNum.value = 1
+  pageState.value = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }
+  activeGroup.value = 1
+  nextTick(updateIndicator)
+})
+onMounted(() => {
+  nextTick(updateIndicator)
+  window.addEventListener('resize', updateIndicator)
+})
+onUnmounted(() => {
+  window.removeEventListener('resize', updateIndicator)
+})
 
 function setTabRef (el, idx) {
   if (el) tabRefs.value[idx] = el
@@ -306,6 +322,28 @@ onMounted(async () => {
 
       <div class="table-section">
         <div v-if="!currentGroup.length" class="state empty">该分组暂无数据</div>
+        <MobileCardList
+          v-else-if="isMobile"
+          :list="groupPaginated"
+          key-field="symbol"
+          @click-item="handleRowDblClick"
+        >
+          <template #default="{ item }">
+            <div class="card-top">
+              <span class="card-symbol">{{ item.symbol }}</span>
+              <span class="card-name">{{ item.name }}</span>
+              <span class="card-streak up">{{ fmtStreak(item) }}</span>
+            </div>
+            <div class="card-grid">
+              <div><span class="lbl">涨跌幅</span><b :class="chgClass(item.pct_chg)">{{ fmtPct(item.pct_chg) }}</b></div>
+              <div><span class="lbl">收盘</span><span :class="chgClass(item.pct_chg)">{{ fmtNum(item.close) }}</span></div>
+              <div><span class="lbl">换手率</span><span>{{ formatTurnover(item.turnover) }}</span></div>
+              <div><span class="lbl">成交额</span><span>{{ formatAmount(item.amount) }}</span></div>
+              <div><span class="lbl">涨停价</span><span>{{ fmtNum(item.limit_up_price) }}</span></div>
+              <div><span class="lbl">振幅</span><span>{{ fmtNum(item.amplitude) }}%</span></div>
+            </div>
+          </template>
+        </MobileCardList>
         <table v-else class="stock-table">
           <thead>
             <tr>
@@ -361,7 +399,29 @@ onMounted(async () => {
     <!-- ============ 跌停：单表 ============ -->
     <template v-else>
       <div class="table-section">
-        <table class="stock-table">
+        <MobileCardList
+          v-if="isMobile"
+          :list="pagedList"
+          key-field="symbol"
+          @click-item="handleRowDblClick"
+        >
+          <template #default="{ item }">
+            <div class="card-top">
+              <span class="card-symbol">{{ item.symbol }}</span>
+              <span class="card-name">{{ item.name }}</span>
+              <b class="down">{{ fmtPct(item.pct_chg) }}</b>
+            </div>
+            <div class="card-grid">
+              <div><span class="lbl">收盘</span><span :class="chgClass(item.pct_chg)">{{ fmtNum(item.close) }}</span></div>
+              <div><span class="lbl">跌停价</span><span class="down">{{ fmtNum(item.limit_down_price) }}</span></div>
+              <div><span class="lbl">换手率</span><span>{{ formatTurnover(item.turnover) }}</span></div>
+              <div><span class="lbl">成交额</span><span>{{ formatAmount(item.amount) }}</span></div>
+              <div><span class="lbl">前收</span><span>{{ fmtNum(item.prev_close) }}</span></div>
+              <div><span class="lbl">振幅</span><span>{{ fmtNum(item.amplitude) }}%</span></div>
+            </div>
+          </template>
+        </MobileCardList>
+        <table v-else class="stock-table">
           <thead>
             <tr>
               <th class="th-left">代码</th>
@@ -790,6 +850,8 @@ onMounted(async () => {
 
 @media (max-width: 768px) {
   .page {
+    height: auto;
+    min-height: 100%;
     overflow: visible;
   }
 
@@ -862,7 +924,43 @@ onMounted(async () => {
   }
 
   .table-section {
-    overflow-x: auto;
+    flex: none;
+    overflow: visible;
+  }
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+
+  .card-symbol {
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+
+  .card-name {
+    color: var(--text-secondary);
+    flex: 1;
+  }
+
+  .card-streak {
+    font-size: 12px;
+  }
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+  font-size: 12px;
+
+  .lbl {
+    display: block;
+    color: var(--text-muted);
+    font-size: 11px;
+    margin-bottom: 2px;
   }
 }
 </style>

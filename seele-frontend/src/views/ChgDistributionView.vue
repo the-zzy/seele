@@ -5,7 +5,7 @@ import { toast } from '@/composables/useToast'
 import { stockDailyApi } from '@/api/stock'
 import PageHero from '@/components/common/PageHero.vue'
 
-const { chartRef, instance, init } = useEChart()
+const { chartRef, init, dispose } = useEChart()
 const chartStartDate = ref('')
 const chartEndDate = ref('')
 const chartThreshold = ref(2.0)
@@ -16,6 +16,7 @@ const chartExcludeCyb = ref(true)
 const chartExcludeKcb = ref(true)
 const chartExcludeBse = ref(true)
 const chartLoading = ref(false)
+const hasData = ref(false)
 
 function getDefaultChartDates () {
   const today = new Date()
@@ -37,6 +38,7 @@ function buildOption (data) {
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'axis',
+      confine: true,
       backgroundColor: isDark ? 'rgba(17, 17, 17, 0.95)' : 'rgba(255,255,255,0.98)',
       borderColor: isDark ? '#2a2a2a' : '#dee2e6',
       textStyle: {
@@ -96,7 +98,7 @@ function buildOption (data) {
           show: true,
           position: 'top',
           formatter: '{c}%',
-          fontSize: 12,
+          fontSize: window.innerWidth < 768 ? 9 : 12,
           color: textColor
         }
       }
@@ -137,14 +139,16 @@ async function handleChartQuery () {
       extra
     )
     const dataList = data?.list || []
+    hasData.value = dataList.length > 0
     if (dataList.length > 0) {
       initChart(dataList)
     } else {
-      instance.value?.dispose()
+      dispose()
     }
   } catch (error) {
     console.error('加载涨幅分布数据失败:', error)
-    instance.value?.dispose()
+    hasData.value = false
+    dispose()
   } finally {
     chartLoading.value = false
   }
@@ -183,7 +187,7 @@ onMounted(() => {
         <label>成交额 ≥ (亿)</label>
         <input v-model.number="chartMinAmount" type="number" step="1" min="0" />
       </div>
-      <div class="filter-item">
+      <div class="filter-item filter-checks">
         <label>板块过滤</label>
         <div class="filter-row">
           <label class="checkbox-label"><input v-model="chartExcludeCyb" type="checkbox" />排除创业板</label>
@@ -198,6 +202,7 @@ onMounted(() => {
 
     <div ref="chartRef" class="chart-container"></div>
     <div v-if="chartLoading" class="chart-loading">加载图表中…</div>
+    <div v-else-if="!hasData" class="chart-loading">暂无符合筛选条件的分布数据</div>
 
   </div>
 </template>
@@ -233,7 +238,9 @@ onMounted(() => {
   }
 
   @media (max-width: 768px) {
+    flex: 0 0 auto;
     height: 320px;
+    min-height: 320px;
   }
 }
 
@@ -252,6 +259,10 @@ onMounted(() => {
     .filter-item {
       flex: 1 1 45%;
       min-width: 140px;
+
+      &.filter-checks {
+        flex: 1 1 100%;
+      }
 
       input {
         width: 100%;

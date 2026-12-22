@@ -735,7 +735,7 @@ onMounted(() => {
         </div>
         <div class="modal-footer">
           <button class="btn-link" @click="missingDailyModalVisible = false">关闭</button>
-          <button class="btn-primary" @click="router.push('/sync-job-log'); missingDailyModalVisible = false">去同步任务</button>
+          <button class="btn-primary" @click="router.push('/sync-jobs'); missingDailyModalVisible = false">去同步任务</button>
         </div>
       </div>
     </div>
@@ -784,7 +784,15 @@ onMounted(() => {
   overflow: auto;
 
   @media (max-width: 768px) {
+    height: auto;
+    min-height: 100%;
     padding: 4px 16px 12px;
+    overflow: visible;
+
+    :deep(.table-section) {
+      flex: none;
+      overflow: visible;
+    }
   }
 }
 
@@ -1183,6 +1191,9 @@ onMounted(() => {
   border-radius: 10px;
   width: 420px;
   max-width: 90vw;
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
   box-shadow: var(--shadow-soft);
 }
 
@@ -1242,6 +1253,8 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .form-row {
@@ -1299,6 +1312,7 @@ onMounted(() => {
 
 .missing-daily-panel {
   width: 460px;
+  max-width: calc(100vw - 32px);
 }
 
 .modal-desc {
