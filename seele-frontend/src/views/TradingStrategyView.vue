@@ -397,6 +397,12 @@ onMounted(async () => {
                     <span class="rank-num" :class="{ 'rank-top': item.rank <= 3 }">{{ item.rank }}</span>
                     <span class="rank-score">{{ item.score }}</span>
                   </template>
+                  <router-link
+                    v-else-if="column.key === 'symbol'"
+                    class="cell-link"
+                    :to="{ name: 'stock-kline', params: { symbol: item.symbol }, query: { name: item.name } }"
+                    @dblclick.stop
+                  >{{ cellText(item, column.key) }}</router-link>
                   <template v-else>{{ cellText(item, column.key) }}</template>
                 </td>
               </template>
@@ -796,5 +802,11 @@ onMounted(async () => {
     flex-direction: column;
     gap: 3px;
   }
+}
+.cell-link {
+  color: var(--accent);
+  text-decoration: none;
+  display: inline-block;
+  min-height: 24px;
 }
 </style>

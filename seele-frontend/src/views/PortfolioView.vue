@@ -613,8 +613,8 @@ onMounted(() => {
       />
       <BasePagination
         v-if="tradeTotal > 0"
-        v-model:page-num="tradePageNum"
-        v-model:page-size="tradePageSize"
+        :page-num="tradePageNum"
+        :page-size="tradePageSize"
         :total="tradeTotal"
         @update:page-num="onTradePageChange"
         @update:page-size="onTradePageSizeChange"
@@ -697,8 +697,8 @@ onMounted(() => {
       </div>
       <BasePagination
         v-if="closedTotal > 0"
-        v-model:page-num="closedPageNum"
-        v-model:page-size="closedPageSize"
+        :page-num="closedPageNum"
+        :page-size="closedPageSize"
         :total="closedTotal"
         @update:page-num="onClosedPageChange"
         @update:page-size="onClosedPageSizeChange"

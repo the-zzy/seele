@@ -29,18 +29,17 @@
         class="home-item"
         @click="openPreview(img)"
       >
-        <img :src="img.url_path + '?imageView2/2/w/600'" alt="影像" loading="lazy">
+        <img :src="thumbUrl(img.url_path, 800)" alt="影像" loading="lazy">
       </div>
     </div>
 
-    <!-- 预览 -->
-    <div v-if="preview" class="home-preview" @click.self="closePreview">
-      <button class="preview-close" @click="closePreview">✕</button>
-      <button v-if="previewIndex > 0" class="preview-nav prev" @click="goPrev">‹</button>
-      <button v-if="previewIndex < images.length - 1" class="preview-nav next" @click="goNext">›</button>
-      <img :src="preview.url_path + '?imageView2/2/w/1200'" class="preview-img" @click.stop>
-      <div class="preview-counter">{{ previewIndex + 1 }} / {{ images.length }}</div>
-    </div>
+    <VanImagePreview
+      v-model:show="previewVisible"
+      :images="previewImages"
+      :start-position="previewStart"
+      :loop="false"
+      closeable
+    />
 
     <!-- 备案号 -->
     <div class="beian-bar">
@@ -50,7 +49,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { ImagePreview as VanImagePreview } from 'vant'
 import { galleryApi } from '@/api/gallery'
 
 defineProps({
@@ -62,12 +62,16 @@ defineEmits(['open-auth', 'enter-workspace', 'logout'])
 
 const images = ref([])
 const loading = ref(true)
-const preview = ref(null)
+const previewVisible = ref(false)
+const previewStart = ref(0)
 
-const previewIndex = computed(() => {
-  if (!preview.value) return -1
-  return images.value.indexOf(preview.value)
-})
+const previewImages = computed(() => images.value.map(img => thumbUrl(img.url_path, 1600)))
+
+function thumbUrl (url, width) {
+  if (!url) return ''
+  const [base, query] = url.split('?')
+  return `${base}?imageView2/2/w/${width}${query ? '&' + query : ''}`
+}
 
 async function loadImages () {
   try {
@@ -80,37 +84,13 @@ async function loadImages () {
 }
 
 function openPreview (img) {
-  preview.value = img
-}
-
-function closePreview () {
-  preview.value = null
-}
-
-function goPrev () {
-  const idx = previewIndex.value
-  if (idx > 0) preview.value = images.value[idx - 1]
-}
-
-function goNext () {
-  const idx = previewIndex.value
-  if (idx < images.value.length - 1) preview.value = images.value[idx + 1]
-}
-
-function onKeydown (e) {
-  if (!preview.value) return
-  if (e.key === 'Escape') closePreview()
-  if (e.key === 'ArrowLeft') goPrev()
-  if (e.key === 'ArrowRight') goNext()
+  const idx = images.value.indexOf(img)
+  previewStart.value = idx >= 0 ? idx : 0
+  previewVisible.value = true
 }
 
 onMounted(() => {
   loadImages()
-  window.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
 })
 </script>
 
@@ -200,7 +180,7 @@ onUnmounted(() => {
   column-count: 3;
   column-gap: 6px;
   padding: 6px;
-  padding-top: 0;
+  padding-top: calc(64px + var(--safe-top, 0px));
 }
 
 .home-item {
@@ -209,7 +189,8 @@ onUnmounted(() => {
   border-radius: 4px;
   overflow: hidden;
   cursor: zoom-in;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  touch-action: manipulation;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 
   img {
     width: 100%;
@@ -217,9 +198,15 @@ onUnmounted(() => {
     display: block;
   }
 
-  &:hover {
-    transform: scale(1.01);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  &:active {
+    opacity: 0.85;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: scale(1.01);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
   }
 }
 
@@ -228,81 +215,6 @@ onUnmounted(() => {
   padding: 120px 20px;
   color: var(--text-faint);
   font-size: 14px;
-}
-
-.home-preview {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  background: rgba(0,0,0,0.92);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  backdrop-filter: blur(6px);
-}
-
-.preview-img {
-  max-width: 92vw;
-  max-height: 88vh;
-  object-fit: contain;
-  border-radius: 4px;
-}
-
-.preview-close {
-  position: absolute;
-  top: 20px;
-  right: 28px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 28px;
-  cursor: pointer;
-  line-height: 1;
-  padding: 4px;
-  transition: color 0.2s;
-
-  &:hover {
-    color: var(--text-primary);
-  }
-}
-
-.preview-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.1);
-  color: var(--text-secondary);
-  font-size: 36px;
-  width: 48px;
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: background 0.2s;
-
-  &:hover {
-    background: rgba(255,255,255,0.12);
-    color: var(--text-primary);
-  }
-
-  &.prev { left: 20px; }
-  &.next { right: 20px; }
-}
-
-.preview-counter {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-muted);
-  background: rgba(0,0,0,0.5);
-  padding: 4px 12px;
-  border-radius: 4px;
 }
 
 @media (max-width: 1200px) {

@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, watch, ref } from 'vue'
+import { reactive, watch, ref, onMounted, onUnmounted } from 'vue'
 import { toast } from '@/composables/useToast'
 
 const props = defineProps({
@@ -35,6 +35,22 @@ watch(() => props.visible, (val) => {
     closeDropdown()
   }
 })
+
+const stockSelectRef = ref(null)
+
+function toggleDropdown () {
+  if (showDropdown.value) closeDropdown()
+  else openDropdown()
+}
+
+function onDocumentClick (event) {
+  if (showDropdown.value && stockSelectRef.value && !stockSelectRef.value.contains(event.target)) {
+    closeDropdown()
+  }
+}
+
+onMounted(() => document.addEventListener('click', onDocumentClick))
+onUnmounted(() => document.removeEventListener('click', onDocumentClick))
 
 function openDropdown () {
   showDropdown.value = true
@@ -121,11 +137,11 @@ function onSubmit () {
       <div class="modal-body">
         <div class="form-row">
           <label>股票</label>
-          <div class="stock-select">
+          <div ref="stockSelectRef" class="stock-select">
             <div
               class="select-trigger"
               :class="{ active: showDropdown }"
-              @click="openDropdown"
+              @click="toggleDropdown"
             >
               <span v-if="form.symbol" class="trigger-value">
                 {{ form.symbol }} {{ form.name }}
@@ -463,8 +479,9 @@ function onSubmit () {
 @media (max-width: 768px) {
   .modal-panel {
     width: 100%;
+    max-width: 100vw;
     border-radius: 12px 12px 0 0;
-    max-height: calc(92vh - var(--safe-bottom));
+    max-height: calc(92dvh - var(--safe-bottom));
     padding-bottom: var(--safe-bottom);
     position: fixed;
     bottom: 0;
@@ -473,20 +490,31 @@ function onSubmit () {
   }
 
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-row input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .modal-footer {
-    flex-direction: column;
+    flex-direction: row;
 
     button {
-      width: 100%;
+      flex: 1;
+      width: auto;
       min-height: var(--touch-target);
     }
   }
 
   .select-dropdown {
-    max-height: 240px;
+    max-height: min(240px, 32dvh);
+  }
+
+  .dropdown-list {
+    min-height: 0;
   }
 }
 </style>

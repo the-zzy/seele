@@ -10,6 +10,7 @@ const { chartRef, instance, init } = useEChart()
 const router = useRouter()
 
 const loading = ref(false)
+const isNarrow = ref(window.innerWidth < 768)
 const latestTradeDate = ref('')
 const total = ref(0)
 
@@ -103,7 +104,7 @@ function openBucketList (bucket) {
 
 function initChart (data) {
   const chart = init(buildChartOption(data))
-  chart?.on('dblclick', params => {
+  chart?.on(window.innerWidth < 768 ? 'click' : 'dblclick', params => {
     openBucketList(data[params.dataIndex])
   })
 }
@@ -199,6 +200,7 @@ onMounted(async () => {
 
     <div class="chart-shell">
       <div ref="chartRef" class="chart-box"></div>
+      <div class="chart-hint">{{ isNarrow ? '点击柱子查看该区间个股' : '双击柱子查看该区间个股' }}</div>
       <div v-if="loading" class="chart-state">加载图表中...</div>
       <div v-else-if="total === 0" class="chart-state">暂无数据</div>
     </div>
@@ -244,6 +246,15 @@ onMounted(async () => {
   width: 100%;
   height: 100%;
   min-height: 360px;
+}
+
+.chart-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 4px;
+  font-size: 11px;
+  color: var(--text-faint);
+  pointer-events: none;
 }
 
 .chart-state {

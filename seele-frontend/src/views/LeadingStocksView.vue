@@ -198,7 +198,7 @@ onMounted(async () => {
           <tbody>
             <tr v-for="item in plan.candidates" :key="item.symbol">
               <td class="rank">{{ String(item.rank).padStart(2, '0') }}</td>
-              <td class="strategy-name"><strong>{{ item.name }}</strong><small>{{ item.symbol }}</small></td>
+              <td class="strategy-name"><strong>{{ item.name }}</strong><router-link class="code-link" :to="{ name: 'stock-kline', params: { symbol: item.symbol }, query: { name: item.name || '' } }"><small>{{ item.symbol }}</small></router-link></td>
               <td>{{ boardLabel(item) }}</td>
               <td>{{ formatPrice(item.buy_limit_price) }}</td>
               <td>{{ formatPrice(item.open_price) }}</td>
@@ -247,7 +247,7 @@ onMounted(async () => {
             <tbody>
               <tr v-for="item in paged" :key="item.symbol" tabindex="0" @dblclick="openStock(item)" @keydown.enter="openStock(item)">
                 <td class="rank">{{ String(item.rank).padStart(2, '0') }}</td>
-                <td class="code">{{ item.symbol }}</td>
+                <td class="code"><router-link class="code-link" :to="{ name: 'stock-kline', params: { symbol: item.symbol }, query: { name: item.name || '' } }" @click.stop>{{ item.symbol }}</router-link></td>
                 <td class="name">{{ item.name }}</td>
                 <td class="boards">{{ boardLabel(item) }}</td>
                 <td class="up">{{ formatPrice(item.close) }}</td>
@@ -348,5 +348,13 @@ onMounted(async () => {
   .leaders { grid-template-columns: 1fr; }
   .leader-card { min-height: 108px; }
   .strategy-header { flex-direction: column; align-items: flex-start; }
+}
+.code-link {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--accent);
+  }
 }
 </style>

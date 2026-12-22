@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import { useViewport } from '@/composables/useViewport'
 
 const props = defineProps({
@@ -28,7 +28,9 @@ function next () {
 
 function onSizeChange (e) {
   emit('update:pageSize', Number(e.target.value))
-  emit('update:pageNum', 1)
+  nextTick(() => {
+    if (props.pageNum !== 1) emit('update:pageNum', 1)
+  })
 }
 </script>
 

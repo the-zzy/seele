@@ -94,7 +94,9 @@ function onClose (id) {
   line-height: 1;
   cursor: pointer;
   padding: 0;
-  width: 20px;
+  width: 28px;
+  min-width: 28px;
+  min-height: 20px;
   height: 20px;
   display: flex;
   align-items: center;

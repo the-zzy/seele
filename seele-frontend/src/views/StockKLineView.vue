@@ -1,6 +1,6 @@
 <script setup>
 /* eslint-disable */
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEChart } from '@/composables/useEChart'
 import { useViewport } from '@/composables/useViewport'
@@ -172,6 +172,12 @@ async function loadData () {
   loadFinancial()
 }
 
+let lastChartArgs = null
+
+watch(isMobile, () => {
+  if (lastChartArgs) nextTick(() => initChart(...lastChartArgs))
+})
+
 function initChart (dates, data, volumes, list, indicatorMap) {
   if (!chartRef.value) return
 
@@ -180,6 +186,7 @@ function initChart (dates, data, volumes, list, indicatorMap) {
     requestAnimationFrame(() => initChart(dates, data, volumes, list, indicatorMap))
     return
   }
+  lastChartArgs = [dates, data, volumes, list, indicatorMap]
 
   const total = dates.length
   const defaultCount = 100
@@ -229,6 +236,8 @@ function initChart (dates, data, volumes, list, indicatorMap) {
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'axis',
+      confine: true,
+      triggerOn: isMobile.value ? 'click' : 'mousemove|click',
       axisPointer: { type: 'cross' },
       backgroundColor: tooltipBg,
       borderColor: tooltipBorder,
@@ -286,14 +295,16 @@ function initChart (dates, data, volumes, list, indicatorMap) {
     },
     grid: [
       {
-        left: '8%',
-        right: '4%',
+        left: 8,
+        right: isMobile.value ? 52 : 64,
+        containLabel: true,
         top: '6%',
         height: isMobile.value ? '58%' : '60%'
       },
       {
-        left: '8%',
-        right: '4%',
+        left: 8,
+        right: isMobile.value ? 52 : 64,
+        containLabel: true,
         top: isMobile.value ? '72%' : '74%',
         height: isMobile.value ? '16%' : '14%'
       }
@@ -733,6 +744,10 @@ onMounted(() => {
 .kline-chart {
   width: 100%;
   height: 100%;
+
+  @media (max-width: 768px) {
+    touch-action: pan-y !important;
+  }
 }
 
 .kline-loading,
